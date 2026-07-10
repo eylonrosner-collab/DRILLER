@@ -1,0 +1,2858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clipboard — Basketball Drill Designer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --metal-light:#D3D8DE;
+    --metal-mid:#AEB4BC;
+    --metal-dark:#7D828C;
+    --paper:#EFE7D8;
+    --paper-edge:#D9CDB2;
+    --ink:#1B2A4A;
+    --marker-black:#181818;
+    --marker-red:#C6352B;
+    --marker-blue:#1C5FA6;
+    --marker-green:#2C7A4B;
+    --offense:#1C5FA6;
+    --defense:#C6352B;
+    --ball:#E07B27;
+    --chrome-bg:#191C22;
+    --chrome-panel:#23272F;
+    --chrome-panel-2:#2C313B;
+    --chrome-line:#383D48;
+    --text-light:#ECE9E0;
+    --text-muted:#9AA0AC;
+    --brass:#C79A46;
+    --brass-dim:#8C6E32;
+    --danger:#D6564B;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--chrome-bg);
+    color:var(--text-light);
+    font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:20px 14px 40px;
+  }
+  .app-shell{
+    width:100%;
+    max-width:1180px;
+    background:linear-gradient(180deg,var(--chrome-panel),var(--chrome-bg) 60%);
+    border-radius:18px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px var(--chrome-line);
+    overflow:hidden;
+    position:relative;
+  }
+
+  /* ---------- Screens (Home / Folders / Learn) ---------- */
+  .screen{ display:none; width:100%; max-width:720px; }
+  .screen.active{ display:block; }
+  #buildApp.screen{ max-width:1180px; }
+  .home-wrap{ text-align:center; padding:24px 10px; }
+  .home-title{
+    font-family:'Anton',sans-serif; font-size:36px; text-transform:uppercase;
+    letter-spacing:0.02em; margin:14px 0 8px; color:var(--text-light);
+  }
+  .home-sub{ color:var(--text-muted); font-size:14px; max-width:480px; margin:0 auto 30px; line-height:1.5; }
+  .home-cards{ display:flex; gap:18px; justify-content:center; flex-wrap:wrap; }
+  .member-badge{
+    font-size:11.5px; color:var(--text-muted); text-align:right; margin-bottom:4px;
+  }
+  .member-badge b{ color:var(--brass); }
+  .member-badge a{ color:var(--text-muted); text-decoration:underline; cursor:pointer; margin-left:8px; }
+  .member-badge a:hover{ color:var(--brass); }
+  .home-card{
+    width:240px; background:var(--chrome-panel-2); border:1px solid var(--chrome-line);
+    border-radius:14px; padding:28px 20px; cursor:pointer; transition:transform 0.15s, border-color 0.15s;
+  }
+  .home-card:hover{ transform:translateY(-3px); border-color:var(--brass); }
+  .home-card-icon{
+    width:52px; height:52px; border-radius:50%; background:var(--brass); color:#1B1E24;
+    display:flex; align-items:center; justify-content:center; font-size:22px; margin:0 auto 14px;
+  }
+  .home-card h2{ font-family:'Anton',sans-serif; text-transform:uppercase; font-size:20px; margin:0 0 8px; color:var(--text-light); }
+  .home-card p{ color:var(--text-muted); font-size:12.5px; line-height:1.5; margin:0; }
+
+  .folder-wrap{
+    background:var(--chrome-panel-2); border:1px solid var(--chrome-line); border-radius:14px;
+    padding:26px 24px; position:relative;
+  }
+  .back-btn{ margin-bottom:14px; }
+  .new-folder-row{ display:flex; gap:8px; margin-bottom:18px; }
+  .new-folder-row input{
+    flex:1; background:var(--chrome-panel); border:1px solid var(--chrome-line); border-radius:8px;
+    color:var(--text-light); padding:10px 12px; font-size:13px; outline:none;
+  }
+  .new-folder-row input:focus{ border-color:var(--brass); }
+  .auth-divider{ display:flex; align-items:center; gap:10px; margin:14px 0; color:var(--text-muted); font-size:11px; }
+  .auth-divider::before, .auth-divider::after{ content:""; flex:1; height:1px; background:var(--chrome-line); }
+  .auth-tabs{ display:flex; gap:6px; margin-bottom:16px; background:var(--chrome-panel); border:1px solid var(--chrome-line); border-radius:9px; padding:4px; }
+  .auth-tab{
+    flex:1; appearance:none; border:none; background:transparent; color:var(--text-muted);
+    font-family:'Inter',sans-serif; font-size:12.5px; font-weight:600; padding:8px 10px;
+    border-radius:6px; cursor:pointer; transition:background 0.15s,color 0.15s;
+  }
+  .auth-tab.active{ background:var(--brass); color:#1B1E24; }
+  .auth-tab:not(.active):hover{ color:var(--text-light); }
+  .text-link{ font-size:11px; color:var(--text-muted); cursor:pointer; text-decoration:underline; }
+  .text-link:hover{ color:var(--brass); }
+  .folder-list{ display:flex; flex-direction:column; gap:8px; }
+  .folder-row{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:var(--chrome-panel); border:1px solid var(--chrome-line); border-radius:9px;
+    padding:12px 14px; cursor:pointer;
+  }
+  .folder-row:hover{ border-color:var(--brass); }
+  .folder-row .fname{ font-weight:600; font-size:13.5px; color:var(--text-light); }
+  .folder-row .fmeta{ font-size:11px; color:var(--text-muted); margin-top:2px; }
+  .folder-row .del{ color:var(--text-muted); background:none; border:1px solid var(--chrome-line); border-radius:6px; cursor:pointer; font-size:11px; padding:4px 8px; flex-shrink:0; }
+  .folder-row .del:hover{ color:var(--danger); border-color:rgba(214,86,75,0.4); }
+  .folder-row .share{ color:var(--text-muted); background:none; border:1px solid var(--chrome-line); border-radius:6px; cursor:pointer; font-size:11px; padding:4px 8px; flex-shrink:0; }
+  .folder-row .share:hover{ color:var(--brass); border-color:var(--brass); }
+  .folder-row .claim{ color:#1B1E24; background:var(--brass); border:none; border-radius:6px; cursor:pointer; font-size:11px; font-weight:700; padding:5px 9px; flex-shrink:0; }
+  .folder-row .claim:hover{ filter:brightness(1.1); }
+  .share-panel{
+    background:var(--chrome-panel); border:1px solid var(--brass); border-radius:9px;
+    padding:12px 14px; margin:-2px 0 8px; display:flex; flex-direction:column; gap:8px;
+  }
+  .share-panel .hint{ font-size:11.5px; color:var(--text-light); font-weight:600; }
+  .share-search{
+    background:var(--chrome-bg); border:1px solid var(--chrome-line); border-radius:7px;
+    color:var(--text-light); padding:7px 10px; font-size:12px; outline:none;
+  }
+  .share-search:focus{ border-color:var(--brass); }
+  .share-results{ display:flex; flex-direction:column; gap:4px; }
+  .share-match{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:var(--chrome-panel-2); border:1px solid var(--chrome-line); border-radius:6px;
+    padding:6px 8px; font-size:11.5px;
+  }
+  .share-match .fmeta{ color:var(--text-muted); font-size:10.5px; margin-left:4px; }
+  .share-match button{
+    background:var(--brass); color:#1B1E24; border:none; border-radius:5px;
+    font-size:10.5px; font-weight:700; padding:3px 8px; cursor:pointer; flex-shrink:0;
+  }
+  .share-current-label{ font-size:10.5px; color:var(--text-muted); margin-top:2px; }
+  .share-current{ display:flex; flex-wrap:wrap; gap:5px; }
+
+  /* ---------- Read-only (Learn) mode ---------- */
+  .read-only .build-only{ display:none !important; }
+  .read-only #renamePencil{ display:none; }
+  .read-only #drillName{ pointer-events:none; }
+  .app-back-btn{ display:none; position:absolute; top:14px; left:14px; z-index:5; }
+  .read-only .app-back-btn, .build-mode .app-back-btn{ display:inline-block; }
+
+  /* ---------- Header / clip ---------- */
+  .header{
+    position:relative;
+    padding:34px 28px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    gap:2px;
+  }
+  .clip{
+    position:absolute;
+    top:-14px;
+    left:50%;
+    transform:translateX(-50%);
+    width:150px;
+    height:46px;
+    background:linear-gradient(180deg,var(--metal-light),var(--metal-mid) 55%, var(--metal-dark));
+    border-radius:10px;
+    box-shadow:0 6px 14px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.5), inset 0 -2px 3px rgba(0,0,0,0.25);
+  }
+  .clip::before{
+    content:"";
+    position:absolute;
+    left:50%; top:50%;
+    transform:translate(-50%,-50%);
+    width:16px; height:16px;
+    background:radial-gradient(circle at 35% 30%, #E8C583, var(--brass-dim));
+    border-radius:50%;
+    box-shadow:0 1px 2px rgba(0,0,0,0.5);
+  }
+  .clip::after{
+    content:"";
+    position:absolute;
+    left:14px; right:14px; bottom:6px; top:6px;
+    border:1px solid rgba(0,0,0,0.15);
+    border-radius:6px;
+  }
+  .title-row{
+    margin-top:16px;
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  .brand{
+    font-family:'Anton',sans-serif;
+    font-size:15px;
+    letter-spacing:0.22em;
+    color:var(--brass);
+    text-transform:uppercase;
+  }
+  #drillName{
+    font-family:'Anton',sans-serif;
+    font-size:30px;
+    letter-spacing:0.02em;
+    text-transform:uppercase;
+    background:transparent;
+    border:none;
+    color:var(--text-light);
+    text-align:center;
+    border-bottom:2px dashed transparent;
+    outline:none;
+    max-width:520px;
+  }
+  .rename-pencil{
+    font-size:16px;
+    color:var(--text-muted);
+    cursor:pointer;
+    opacity:0.7;
+  }
+  .rename-pencil:hover{ color:var(--brass); opacity:1; }
+  #drillName:hover, #drillName:focus{ border-bottom-color:var(--chrome-line); }
+  .subtitle{
+    font-size:12px;
+    color:var(--text-muted);
+    letter-spacing:0.03em;
+  }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    display:flex;
+    justify-content:center;
+    gap:8px;
+    flex-wrap:wrap;
+    padding:0 20px 16px;
+  }
+  .seg{
+    display:flex;
+    align-items:center;
+    background:var(--chrome-panel-2);
+    border-radius:10px;
+    padding:4px;
+    gap:2px;
+    border:1px solid var(--chrome-line);
+  }
+  .seg-label{
+    font-size:11px;
+    color:var(--text-muted);
+    font-weight:600;
+    padding:0 8px 0 6px;
+    white-space:nowrap;
+  }
+  .tbtn{
+    appearance:none;
+    border:none;
+    background:transparent;
+    color:var(--text-muted);
+    font-family:'Inter',sans-serif;
+    font-size:12.5px;
+    font-weight:600;
+    padding:8px 12px;
+    border-radius:7px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    white-space:nowrap;
+    transition:background 0.15s, color 0.15s;
+  }
+  .tbtn:hover{ color:var(--text-light); background:rgba(255,255,255,0.04); }
+  .tbtn.active{ background:var(--brass); color:#1B1E24; }
+  .tbtn.danger-armed{ background:var(--danger); color:#fff; }
+  .tbtn .kb{
+    font-family:'JetBrains Mono',monospace;
+    font-size:9.5px;
+    opacity:0.65;
+    border:1px solid currentColor;
+    border-radius:3px;
+    padding:0 3px;
+  }
+
+  /* ---------- Main layout ---------- */
+  .main{
+    display:grid;
+    grid-template-columns:150px 1fr 220px;
+    gap:16px;
+    padding:0 20px;
+    align-items:start;
+  }
+  .side-rail{ grid-column:1; }
+  .court-wrap{ grid-column:2; }
+  .steps-rail{ grid-column:3; }
+  @media (max-width:900px){
+    .main{ grid-template-columns:1fr; }
+    .side-rail{ grid-column:1; order:3; }
+    .court-wrap{ grid-column:1; }
+    .steps-rail{ grid-column:1; order:3; }
+  }
+
+  /* ---------- Pen rail (left) ---------- */
+  .side-rail{
+    background:var(--chrome-panel-2);
+    border:1px solid var(--chrome-line);
+    border-radius:12px;
+    padding:14px 10px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .rail-label{
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    color:var(--text-muted);
+    font-weight:700;
+    text-align:center;
+  }
+  .pens{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .pen{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    border:1px solid var(--chrome-line);
+    background:var(--chrome-panel);
+    border-radius:8px;
+    padding:6px 8px;
+    cursor:pointer;
+    transition:transform 0.12s, box-shadow 0.12s;
+  }
+  .pen:hover{ transform:translateX(2px); }
+  .pen.active{ box-shadow:0 0 0 2px var(--brass) inset; background:var(--chrome-panel-2); }
+  .pen-cap{
+    width:16px; height:16px;
+    border-radius:50%;
+    flex-shrink:0;
+    box-shadow:inset 0 -2px 2px rgba(0,0,0,0.3), 0 0 0 2px rgba(255,255,255,0.06);
+  }
+  .pen-label{ font-size:11.5px; font-weight:600; color:var(--text-light); }
+
+  /* ---------- Court area ---------- */
+  .court-wrap{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+  }
+  .court-frame{
+    position:relative;
+    width:100%;
+    background:var(--paper-edge);
+    border-radius:8px;
+    padding:10px;
+    box-shadow:0 14px 30px -12px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(0,0,0,0.08);
+  }
+  #courtCanvas{
+    display:block;
+    width:100%;
+    height:auto;
+    border-radius:3px;
+    cursor:crosshair;
+    background:var(--paper);
+    touch-action:none;
+  }
+  .hint-bar{
+    font-size:11.5px;
+    color:var(--text-muted);
+    font-family:'JetBrains Mono',monospace;
+    text-align:center;
+    min-height:16px;
+  }
+  .hint-bar b{ color:var(--brass); font-weight:600; }
+
+  /* ---------- Playback bar ---------- */
+  .playbar{
+    width:100%;
+    background:var(--chrome-panel-2);
+    border:1px solid var(--chrome-line);
+    border-radius:12px;
+    padding:10px 14px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .icon-btn{
+    appearance:none;
+    border:1px solid var(--chrome-line);
+    background:var(--chrome-panel);
+    color:var(--text-light);
+    width:34px; height:34px;
+    border-radius:8px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:14px;
+    transition:background 0.15s;
+  }
+  .icon-btn:hover{ background:var(--chrome-line); }
+  .icon-btn.primary{ background:var(--brass); color:#1B1E24; border-color:var(--brass); }
+  .progress-track{
+    flex:1;
+    min-width:100px;
+    height:6px;
+    background:var(--chrome-bg);
+    border-radius:4px;
+    overflow:hidden;
+    border:1px solid var(--chrome-line);
+  }
+  .progress-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--brass-dim),var(--brass));
+    transition:width 0.1s linear;
+  }
+  .step-readout{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;
+    color:var(--text-muted);
+    min-width:64px;
+    text-align:center;
+  }
+  select.speed{
+    background:var(--chrome-panel);
+    color:var(--text-light);
+    border:1px solid var(--chrome-line);
+    border-radius:7px;
+    font-size:11.5px;
+    padding:6px 6px;
+    font-family:'JetBrains Mono',monospace;
+  }
+
+  /* ---------- Steps rail (right) ---------- */
+  .steps-rail{
+    background:var(--chrome-panel-2);
+    border:1px solid var(--chrome-line);
+    border-radius:12px;
+    padding:12px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    max-height:640px;
+  }
+  .steps-list{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    overflow-y:auto;
+    max-height:280px;
+    padding-right:2px;
+  }
+  .step-card{
+    border:1px solid var(--chrome-line);
+    background:var(--chrome-panel);
+    border-radius:8px;
+    padding:7px 9px;
+    cursor:pointer;
+  }
+  .step-card.current{ box-shadow:0 0 0 2px var(--brass) inset; }
+  .step-card-title{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--brass);
+    font-weight:700;
+    margin-bottom:4px;
+  }
+  .chip-row{ display:flex; flex-wrap:wrap; gap:4px; }
+  .chip{
+    font-size:10px;
+    background:var(--chrome-panel-2);
+    border:1px solid var(--chrome-line);
+    border-radius:5px;
+    padding:2px 5px;
+    display:flex;
+    align-items:center;
+    gap:4px;
+    color:var(--text-light);
+  }
+  .chip.chip-offense{ border-color:rgba(28,95,166,0.5); }
+  .chip.chip-defense{ border-color:rgba(198,53,43,0.6); background:rgba(198,53,43,0.12); }
+  .chip-tag{
+    font-size:8.5px; text-transform:uppercase; letter-spacing:0.04em;
+    color:var(--defense); font-weight:700; opacity:0.9;
+  }
+  .chip button{
+    appearance:none; border:none; background:none; color:var(--text-muted);
+    cursor:pointer; font-size:10px; line-height:1; padding:0;
+  }
+  .chip button:hover{ color:var(--danger); }
+  .empty-note{ font-size:11px; color:var(--text-muted); padding:6px 2px; }
+  .defender-picker{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    background:var(--chrome-panel);
+    border:1px solid var(--brass);
+    border-radius:8px;
+    padding:8px;
+  }
+  .defender-picker .hint{
+    width:100%;
+    font-size:10.5px;
+    color:var(--text-muted);
+    margin-bottom:2px;
+  }
+  .defender-chip{
+    appearance:none;
+    border:1px solid var(--defense);
+    background:var(--chrome-panel-2);
+    color:var(--defense);
+    font-weight:700;
+    font-size:11px;
+    border-radius:6px;
+    padding:5px 9px;
+    cursor:pointer;
+  }
+  .defender-chip:hover{ background:var(--defense); color:#fff; }
+  .btn{
+    appearance:none;
+    border:1px solid var(--chrome-line);
+    background:var(--chrome-panel);
+    color:var(--text-light);
+    border-radius:8px;
+    padding:8px 10px;
+    font-size:11.5px;
+    font-weight:600;
+    cursor:pointer;
+    text-align:center;
+  }
+  .btn:hover{ background:var(--chrome-line); }
+  .btn.danger{ color:var(--danger); border-color:rgba(214,86,75,0.4); }
+  .btn.brass{ background:var(--brass); color:#1B1E24; border-color:var(--brass); }
+  .divider{ height:1px; background:var(--chrome-line); margin:2px 0; }
+
+  /* drill manager */
+  .drill-list{ display:flex; flex-direction:column; gap:5px; max-height:150px; overflow-y:auto; }
+  .drill-item{
+    display:flex; align-items:center; justify-content:space-between; gap:4px;
+    background:var(--chrome-panel); border:1px solid var(--chrome-line);
+    border-radius:7px; padding:6px 8px; font-size:11px; cursor:pointer;
+  }
+  .drill-item:hover{ border-color:var(--brass); }
+  .drill-item-name{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .drill-item .ren{ color:var(--text-muted); background:none; border:none; cursor:pointer; font-size:12px; flex-shrink:0; }
+  .drill-item .ren:hover{ color:var(--brass); }
+  .drill-item .del{ color:var(--text-muted); background:none; border:none; cursor:pointer; font-size:12px; flex-shrink:0; }
+  .drill-item .del:hover{ color:var(--danger); }
+  .drill-item-rename-input{
+    flex:1; min-width:0; background:var(--chrome-bg); color:var(--text-light);
+    border:1px solid var(--brass); border-radius:4px; font-size:11px; padding:2px 4px;
+  }
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%);
+    background:var(--chrome-panel-2); border:1px solid var(--brass);
+    color:var(--text-light); padding:9px 16px; border-radius:8px;
+    font-size:12.5px; box-shadow:0 8px 20px rgba(0,0,0,0.4);
+    opacity:0; pointer-events:none; transition:opacity 0.2s, transform 0.2s;
+    z-index:50; font-family:'Inter',sans-serif;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(-4px); }
+
+  footer{
+    margin-top:16px;
+    font-size:11px;
+    color:var(--text-muted);
+    text-align:center;
+    max-width:600px;
+  }
+  footer a{ color:var(--brass); }
+
+  input[type=file]{ display:none; }
+
+  @media (prefers-reduced-motion: reduce){
+    .tbtn, .pen, .icon-btn{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<!-- ============ WELCOME: MEMBER GATE ============ -->
+<div class="screen active" id="welcomeScreen">
+  <div class="home-wrap">
+    <div class="brand" style="text-align:center;">CLIPBOARD</div>
+    <h1 class="home-title" id="welcomeTitle">Sign In</h1>
+    <p class="home-sub" id="welcomeSub">Welcome back. Enter your email and password.</p>
+    <div class="folder-wrap" style="max-width:400px;margin:0 auto;">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabSignIn">Sign In</button>
+        <button class="auth-tab" id="tabRegister">Register</button>
+      </div>
+
+      <div class="new-folder-row" style="flex-direction:column;gap:10px;">
+        <input id="memberNickname" placeholder="Nickname" spellcheck="false" style="display:none;" />
+        <input id="memberEmail" placeholder="Email address" type="email" spellcheck="false" />
+        <input id="memberPassword" placeholder="Password (6+ characters)" type="password" spellcheck="false" />
+      </div>
+      <div style="text-align:right;">
+        <a id="forgotPasswordLink" class="text-link">Forgot password?</a>
+      </div>
+
+      <button class="btn brass" id="memberContinueBtn" style="width:100%;margin-top:8px;">Sign In</button>
+
+      <div class="auth-divider"><span>or</span></div>
+      <button class="btn" id="googleSignInBtn" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;">
+        <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z"/><path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34C2.85 17.09 2 20.45 2 24s.85 6.91 2.34 9.88l7.35-5.7z"/><path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z"/></svg>
+        Sign in with Google
+      </button>
+      <div class="empty-note" style="text-align:center;margin-top:6px;">Google users don't need to register - just sign in above.</div>
+
+      <div class="empty-note" id="memberError" style="color:var(--danger);display:none;margin-top:10px;"></div>
+      <div class="empty-note" id="memberInfo" style="color:var(--brass);display:none;margin-top:10px;"></div>
+      <div class="empty-note" id="memberLoading" style="display:none;margin-top:10px;">Connecting...</div>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="homeScreen">
+  <div class="home-wrap">
+    <div class="member-badge" id="memberBadgeRow"></div>
+    <div class="brand" style="text-align:center;">CLIPBOARD</div>
+    <h1 class="home-title">Basketball Drill Designer</h1>
+    <p class="home-sub">Draw drills on a whiteboard court, animate them step by step, or watch drills someone else already built.</p>
+    <div class="home-cards">
+      <div class="home-card" id="homeBuildCard">
+        <div class="home-card-icon">✎</div>
+        <h2>Build</h2>
+        <p>Create, animate, and save your own drills into a folder.</p>
+      </div>
+      <div class="home-card" id="homeLearnCard">
+        <div class="home-card-icon">▶</div>
+        <h2>Learn</h2>
+        <p>Find a folder of drills and watch them play - view only.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ BUILD: FOLDER PICKER ============ -->
+<div class="screen" id="buildFolderScreen">
+  <div class="folder-wrap">
+    <button class="btn back-btn" id="buildFoldersBack">← Home</button>
+    <h1 class="home-title" style="font-size:26px;">Your Folders</h1>
+    <p class="home-sub" style="margin-bottom:20px;">Drills you build get saved into a folder. Open an existing one or start a new one.</p>
+    <div class="new-folder-row">
+      <input id="newFolderName" placeholder="New folder name (e.g. your team or your name)" spellcheck="false" />
+      <button class="btn brass" id="newFolderBtn">+ Create Folder</button>
+    </div>
+    <div class="folder-list" id="buildFolderList"></div>
+  </div>
+</div>
+
+<!-- ============ LEARN: SEARCH ============ -->
+<div class="screen" id="learnSearchScreen">
+  <div class="folder-wrap">
+    <button class="btn back-btn" id="learnSearchBack">← Home</button>
+    <h1 class="home-title" style="font-size:26px;">Find a Folder</h1>
+    <p class="home-sub" style="margin-bottom:20px;">Search for the folder name a coach gave you. Learn mode is view-only - nothing here can be edited.</p>
+    <div class="new-folder-row">
+      <input id="learnSearchInput" placeholder="Search folder name..." spellcheck="false" />
+    </div>
+    <div class="folder-list" id="learnFolderList"></div>
+  </div>
+</div>
+
+<!-- ============ LEARN: FOLDER (drill list) ============ -->
+<div class="screen" id="learnFolderScreen">
+  <div class="folder-wrap">
+    <button class="btn back-btn" id="learnFolderBack">← Search</button>
+    <h1 class="home-title" style="font-size:26px;" id="learnFolderTitle">Folder</h1>
+    <p class="home-sub" style="margin-bottom:20px;">Pick a drill to watch. View-only.</p>
+    <div class="folder-list" id="learnDrillList"></div>
+  </div>
+</div>
+
+<div class="app-shell screen" id="buildApp">
+  <div class="header">
+    <div class="clip"></div>
+    <div class="brand" id="folderCrumb">Clipboard</div>
+    <div class="title-row">
+      <input id="drillName" value="Untitled Drill" spellcheck="false" title="Click to rename this drill" />
+      <span class="rename-pencil" id="renamePencil" title="Click to rename">✎</span>
+    </div>
+    <div class="subtitle" id="appSubtitle">Draw the drill. Number the steps. Hit play.</div>
+    <button class="btn back-btn app-back-btn" id="appBackBtn">← Folders</button>
+  </div>
+
+  <div class="toolbar build-only">
+    <div class="seg" id="pathTools">
+      <span class="seg-label">Selected player:</span>
+      <button class="tbtn" data-action="move" title="Move"><span class="kb">M</span> Move</button>
+      <button class="tbtn" data-action="pass" title="Pass the ball"><span class="kb">P</span> Pass</button>
+      <button class="tbtn" data-action="dribble" title="Dribble the ball"><span class="kb">D</span> Dribble</button>
+      <button class="tbtn" data-action="screen" title="Set a screen"><span class="kb">S</span> Screen</button>
+      <button class="tbtn" data-action="shoot" title="Shoot"><span class="kb">H</span> Shoot</button>
+      <button class="tbtn" data-action="passOption" title="Optional pass (shown only on its own step)"><span class="kb">O</span> Pass Option</button>
+    </div>
+    <div class="seg">
+      <button class="tbtn" id="clearBtn">Clear All</button>
+      <button class="tbtn" id="undoBtn"><span class="kb">⌘Z</span> Undo</button>
+    </div>
+    <div class="seg" id="courtTools">
+      <button class="tbtn" data-court="half">Half Court</button>
+      <button class="tbtn" data-court="full">Full Court</button>
+    </div>
+    <div class="seg" id="defenseModeTools">
+      <button class="tbtn" data-defense="man" title="Each defender is assigned one offensive player">Man-to-Man</button>
+      <button class="tbtn" data-defense="zone" title="Each defender guards an area of the court">Zone</button>
+      <button class="tbtn" data-defense="brainless" title="No automatic logic - defenders only move when you place them, step by step">Brainless</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- Left: placement + pen rail -->
+    <div class="side-rail build-only">
+      <div class="rail-label">Place</div>
+      <div class="pens" id="placeTools">
+        <div class="pen" data-tool="select"><span class="pen-cap" style="background:#C79A46"></span><span class="pen-label">Select <span class="kb">V</span></span></div>
+        <div class="pen" data-tool="offense"><span class="pen-cap" style="background:#1C5FA6;border-radius:50%;"></span><span class="pen-label">Offense <span class="kb">1</span></span></div>
+        <div class="pen" data-tool="defense"><span class="pen-cap" style="background:transparent;box-shadow:none;border:0;color:#C6352B;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;">✕</span><span class="pen-label">Defense <span class="kb">2</span></span></div>
+        <div class="pen" data-tool="ball"><span class="pen-cap" style="background:#E07B27"></span><span class="pen-label">Ball <span class="kb">B</span></span></div>
+      </div>
+      <div class="divider"></div>
+      <div class="rail-label">Legend</div>
+      <div style="font-size:10.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:6px;padding:2px 2px;">
+        <div>— solid = move</div>
+        <div>┄┄ dashed = pass</div>
+        <div>〜 wavy = dribble (ball goes too)</div>
+        <div>⊥ bar = screen</div>
+        <div>· · dotted = shoot</div>
+        <div>flashing = pass option (shown on its step only)</div>
+      </div>
+    </div>
+
+    <!-- Center: court -->
+    <div class="court-wrap">
+      <div class="court-frame">
+        <canvas id="courtCanvas"></canvas>
+      </div>
+      <div class="hint-bar" id="hintBar">Click a player or the ball to select it, drag to move it.</div>
+
+      <div class="playbar">
+        <button class="icon-btn" id="resetBtn" title="Reset to start (Home)">⟲</button>
+        <button class="icon-btn" id="stepBackBtn" title="Previous step">⏮</button>
+        <button class="icon-btn primary" id="playBtn" title="Play / Pause">▶</button>
+        <button class="icon-btn" id="stepFwdBtn" title="Next step">⏭</button>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="step-readout" id="stepReadout">Step 0 / 0</div>
+        <select class="speed" id="speedSelect">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2×</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Right: steps + drills -->
+    <div class="steps-rail">
+      <div class="rail-label">Sequence</div>
+      <div class="steps-list" id="stepsList">
+        <div class="empty-note">No steps yet. Draw an arrow to create Step 1.</div>
+      </div>
+      <button class="btn build-only" id="newStepBtn">+ New Step</button>
+      <button class="btn brass build-only" id="defenseMoveBtn" title="Take manual control of a defender's movement for this step, instead of letting them auto-follow">🛡 Control Defense</button>
+      <div class="defender-picker build-only" id="defenderPicker" style="display:none;"></div>
+      <div class="divider build-only"></div>
+      <div class="rail-label build-only">Drills</div>
+      <div class="drill-list build-only" id="drillList"></div>
+      <button class="btn brass build-only" id="saveDrillBtn">Save Drill</button>
+      <button class="btn build-only" id="newDrillBtn">New Drill</button>
+      <div class="build-only" style="display:flex;gap:6px;">
+        <button class="btn" id="exportBtn" style="flex:1;">Export JSON</button>
+        <button class="btn" id="importBtn" style="flex:1;">Import JSON</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json" />
+    </div>
+  </div>
+</div>
+
+<footer id="appFooter">
+  Drills save automatically to this browser. Use <b>Export</b> to back up or share a drill file, <b>Import</b> to load one.
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(async function(){
+  "use strict";
+
+  /* ============================= FIREBASE ============================= */
+  const firebaseConfig = {
+    apiKey: "AIzaSyBY1-bu6Pm210TYu7uh78h3wGCMCyIcWjo",
+    authDomain: "clipboard-drills.firebaseapp.com",
+    projectId: "clipboard-drills",
+    storageBucket: "clipboard-drills.firebasestorage.app",
+    messagingSenderId: "355541935430",
+    appId: "1:355541935430:web:beaffbec55a5ae5e07b147"
+  };
+
+  let initializeApp, authMod, fsMod;
+  try{
+    [{ initializeApp }, authMod, fsMod] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js"),
+    ]);
+  }catch(err){
+    console.error('Failed to load Firebase SDK:', err);
+    document.body.innerHTML = '<div style="max-width:600px;margin:60px auto;padding:24px;background:#2A2F38;border:1px solid #C6352B;border-radius:12px;color:#ECE9E0;font-family:system-ui,sans-serif;">'
+      + '<h2 style="color:#C6352B;margin-top:0;">Could not load Firebase</h2>'
+      + '<p>This usually means the page was opened as a local file instead of served over http/https, or there\'s no internet connection reaching Firebase\'s CDN.</p>'
+      + '<p>Try: <code>python3 -m http.server 8000</code> in this folder, then open <code>http://localhost:8000/</code> — or deploy it to GitHub Pages and open the real URL.</p>'
+      + '<p style="color:#9AA0AC;font-size:12px;">Console error: '+String(err.message||err)+'</p>'
+      + '</div>';
+    return;
+  }
+  const {
+    getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+    signInWithEmailAndPassword, signOut, GoogleAuthProvider, signInWithPopup,
+    sendPasswordResetEmail
+  } = authMod;
+  const {
+    getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc,
+    getDoc, getDocs, query, where, arrayUnion, arrayRemove, writeBatch
+  } = fsMod;
+
+  const fbApp = initializeApp(firebaseConfig);
+  const auth = getAuth(fbApp);
+  const db = getFirestore(fbApp);
+
+  /* ============================= STATE ============================= */
+  const FT = 10; // px per foot
+  const COURTS = {
+    full: { w: 94*FT, h: 50*FT },
+    half: { w: 50*FT, h: 47*FT }
+  };
+
+  let state = null;
+  function freshState(){
+    return {
+      courtType: 'half',
+      defenseMode: 'man', // 'man' | 'zone'
+      objects: [],   // {id,type:'offense'|'defense'|'ball',label,x,y}
+      paths: [],     // {id,ownerId,type,points:[{x,y}],step,color}
+      currentStep: 1
+    };
+  }
+  state = freshState();
+
+  /* Folders / Build vs Learn */
+  let currentFolderId = null;
+  let currentFolderName = '';
+  let readOnlyMode = false;
+
+  let selectedTool = 'select';
+  const ACTION_COLOR = '#181818'; // all drawn actions are black; team colors live on the tokens only
+  let selectedObjectId = null;
+
+  let history = [];
+  function pushHistory(){
+    history.push(JSON.stringify(state));
+    if(history.length>40) history.shift();
+  }
+  function undo(){
+    if(!history.length){ toast('Nothing to undo'); return; }
+    state = JSON.parse(history.pop());
+    cancelDrawing();
+    refreshSnapshot(); renderSteps();
+  }
+
+  /* dragging / drawing session */
+  let dragObjId = null;
+  let dragTargetPath = null;
+  let dragCreatedPath = false;
+  let drawingPath = null; // {ownerId,type,points:[],color}
+
+  /* animation */
+  let animPositions = null; // id -> {x,y} while animating
+  let animating = false;
+  let animPaused = false;
+  let animFrame = null;
+  let animStepIndex = 0;
+  let animStepStartTime = 0;
+  let animSpeed = 1;
+  let animCurrentStep = null; // which step number is actively playing right now
+
+  /* flashing "pass option" line ticker (marching ants) - only for the optional-pass action, only on its own step */
+  let blinkPhase = 0;
+  setInterval(()=>{
+    blinkPhase = (blinkPhase+2) % 26;
+    if(animating) return; // animLoop's own rAF already re-renders every frame while playing
+    if(state.paths.some(p=>p.type==='passOption' && p.step===state.currentStep)) render();
+  }, 120);
+
+  /* ============================= CANVAS SETUP ============================= */
+  const canvas = document.getElementById('courtCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function courtDims(){ return COURTS[state.courtType]; }
+
+  function fitCanvas(){
+    const dims = courtDims();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = dims.w * dpr;
+    canvas.height = dims.h * dpr;
+    canvas.style.aspectRatio = dims.w + ' / ' + dims.h;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    render();
+  }
+
+  function getPointerPos(e){
+    const rect = canvas.getBoundingClientRect();
+    const dims = courtDims();
+    const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+    return { x: cx * (dims.w/rect.width), y: cy * (dims.h/rect.height) };
+  }
+
+  /* ============================= COURT DRAWING ============================= */
+  // Deterministic pseudo-random so the wood grain doesn't jitter on every redraw
+  function seeded(seed){
+    let s = seed % 2147483647; if(s<=0) s += 2147483646;
+    return function(){ s = (s*16807) % 2147483647; return (s-1)/2147483646; };
+  }
+
+  function drawWoodFloor(dims){
+    // base plank gradient
+    const grad = ctx.createLinearGradient(0,0,dims.w,0);
+    grad.addColorStop(0,'#E3A868');
+    grad.addColorStop(0.15,'#EEC084');
+    grad.addColorStop(0.5,'#F1C88D');
+    grad.addColorStop(0.85,'#EEC084');
+    grad.addColorStop(1,'#E3A868');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,dims.w,dims.h);
+
+    // plank seams running the long axis
+    ctx.save();
+    ctx.strokeStyle = 'rgba(120,68,20,0.16)';
+    ctx.lineWidth = 1;
+    const plankW = 22;
+    const vertical = dims.w >= dims.h;
+    if(vertical){
+      for(let x=plankW; x<dims.w; x+=plankW){
+        ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,dims.h); ctx.stroke();
+      }
+    } else {
+      for(let y=plankW; y<dims.h; y+=plankW){
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(dims.w,y); ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // subtle grain streaks, seeded so they don't flicker between frames
+    ctx.save();
+    ctx.globalAlpha = 0.10;
+    ctx.strokeStyle = '#7A4A1E';
+    const rnd = seeded(Math.round(dims.w*7+dims.h));
+    for(let i=0;i<160;i++){
+      const gx = rnd()*dims.w, gy = rnd()*dims.h;
+      const len = 14+rnd()*34;
+      const wobble = (rnd()-0.5)*6;
+      ctx.lineWidth = 0.5+rnd()*0.8;
+      ctx.beginPath();
+      if(vertical){ ctx.moveTo(gx,gy); ctx.lineTo(gx+wobble, gy+len); }
+      else { ctx.moveTo(gx,gy); ctx.lineTo(gx+len, gy+wobble); }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // soft vignette
+    const vg = ctx.createRadialGradient(dims.w/2,dims.h/2,Math.min(dims.w,dims.h)*0.35, dims.w/2,dims.h/2, Math.max(dims.w,dims.h)*0.75);
+    vg.addColorStop(0,'rgba(0,0,0,0)');
+    vg.addColorStop(1,'rgba(80,44,10,0.20)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0,0,dims.w,dims.h);
+  }
+
+  function drawCourt(){
+    const dims = courtDims();
+    drawWoodFloor(dims);
+
+    ctx.save();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(0,0,0,0.18)';
+    ctx.shadowBlur = 2;
+
+    if(state.courtType === 'full') drawFullCourt(dims); else drawHalfCourt(dims);
+    ctx.restore();
+  }
+
+  function strokeArc(cx,cy,r,a0,a1){
+    ctx.beginPath();
+    ctx.arc(cx,cy,r,a0,a1);
+    ctx.stroke();
+  }
+
+  // Draws a rim + backboard tick. intoCourt is a unit vector pointing from the
+  // baseline into the playing court (e.g. {x:0,y:1} for a half court facing down).
+  function drawHoop(cx, cy, intoCourt){
+    const rimR = 0.78*FT;
+    const px = -intoCourt.y, py = intoCourt.x; // perpendicular, for the backboard bar
+    const barLen = 1.7*FT;
+    const bx = cx - intoCourt.x*rimR*1.5, by = cy - intoCourt.y*rimR*1.5;
+
+    ctx.save();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#161616';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    ctx.moveTo(bx-px*barLen/2, by-py*barLen/2);
+    ctx.lineTo(bx+px*barLen/2, by+py*barLen/2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#E8792D';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(cx,cy,rimR,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#E8792D';
+    ctx.beginPath(); ctx.arc(cx,cy,1.6,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function sidelineTicks(dims, x){
+    const t = 0.5*FT;
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,t); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x,dims.h); ctx.lineTo(x,dims.h-t); ctx.stroke();
+  }
+
+  function drawHalfCourt(dims){
+    ctx.strokeRect(1.5,1.5,dims.w-3,dims.h-3);
+    const cx = dims.w/2;
+    const hoopY = 5.25*FT;
+
+    // lane
+    const laneW = 16*FT, laneH = 19*FT;
+    ctx.strokeRect(cx-laneW/2, 0, laneW, laneH);
+    // lane block hash marks
+    ctx.save(); ctx.lineWidth=3;
+    for(let i=0;i<4;i++){
+      const yy = 7*FT + i*1.3*FT;
+      ctx.beginPath(); ctx.moveTo(cx-laneW/2-0.6*FT, yy); ctx.lineTo(cx-laneW/2, yy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx+laneW/2, yy); ctx.lineTo(cx+laneW/2+0.6*FT, yy); ctx.stroke();
+    }
+    ctx.restore();
+    // little tick marks at top corners of the lane, like the reference photo
+    ctx.save(); ctx.lineWidth=4;
+    ctx.beginPath(); ctx.moveTo(cx-laneW/2, 0.35*FT); ctx.lineTo(cx-laneW/2+1*FT, 0.35*FT); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+laneW/2-1*FT, 0.35*FT); ctx.lineTo(cx+laneW/2, 0.35*FT); ctx.stroke();
+    ctx.restore();
+
+    // free throw circle — solid, full
+    strokeArc(cx, laneH, 6*FT, 0, Math.PI*2);
+
+    // restricted area
+    strokeArc(cx, hoopY, 4*FT, 0, Math.PI);
+
+    // three point arc + corners
+    const r3 = 23.75*FT;
+    const cornerX = 22*FT;
+    const sideOffset = Math.min(cx, cornerX);
+    const cornerYLimit = Math.sqrt(Math.max(r3*r3 - sideOffset*sideOffset,0)) + hoopY;
+    ctx.beginPath(); ctx.moveTo(cx-sideOffset, 0); ctx.lineTo(cx-sideOffset, cornerYLimit);
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+sideOffset, 0); ctx.lineTo(cx+sideOffset, cornerYLimit);
+    ctx.stroke();
+    const startA = Math.atan2(cornerYLimit-hoopY, -sideOffset);
+    const endA = Math.atan2(cornerYLimit-hoopY, sideOffset);
+    strokeArc(cx, hoopY, r3, endA, startA);
+
+    // hoop
+    drawHoop(cx, hoopY, {x:0,y:1});
+
+    // half-court line + center-circle sliver at the bottom edge
+    ctx.beginPath(); ctx.moveTo(0, dims.h-1.5); ctx.lineTo(dims.w, dims.h-1.5); ctx.stroke();
+    strokeArc(cx, dims.h, 6*FT, Math.PI, Math.PI*2);
+    sidelineTicks(dims, cx);
+  }
+
+  function drawFullCourt(dims){
+    ctx.strokeRect(1.5,1.5,dims.w-3,dims.h-3);
+    const midX = dims.w/2, midY = dims.h/2;
+    ctx.beginPath(); ctx.moveTo(midX,0); ctx.lineTo(midX,dims.h); ctx.stroke();
+    strokeArc(midX, midY, 6*FT, 0, Math.PI*2);
+    sidelineTicks(dims, midX);
+
+    [0, dims.w].forEach(baseX=>{
+      const dir = baseX===0 ? 1 : -1;
+      const hoopX = baseX + dir*5.25*FT;
+      const laneW = 16*FT, laneLen = 19*FT;
+      ctx.strokeRect(baseX, midY-laneW/2, laneLen*dir, laneW);
+
+      // free throw circle — solid, full
+      strokeArc(baseX+dir*laneLen, midY, 6*FT, 0, Math.PI*2);
+      // restricted area
+      strokeArc(hoopX, midY, 4*FT, dir>0? -Math.PI/2: Math.PI/2, dir>0? Math.PI/2: Math.PI*1.5);
+
+      const r3 = 23.75*FT;
+      const cornerY = 22*FT;
+      const cornerXLimit = Math.sqrt(Math.max(r3*r3 - cornerY*cornerY,0));
+      const x1 = hoopX + dir*cornerXLimit;
+      ctx.beginPath(); ctx.moveTo(baseX, midY-cornerY); ctx.lineTo(x1, midY-cornerY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(baseX, midY+cornerY); ctx.lineTo(x1, midY+cornerY); ctx.stroke();
+      const a0 = Math.atan2(-cornerY, x1-hoopX);
+      const a1 = Math.atan2(cornerY, x1-hoopX);
+      strokeArc(hoopX, midY, r3, dir>0? a0:a1, dir>0? a1:a0);
+
+      // hoop
+      drawHoop(hoopX, midY, {x:dir,y:0});
+    });
+  }
+
+  /* ============================= OBJECTS / PATHS DRAWING ============================= */
+  const PLAYER_R = 12;
+
+  function getObj(id){ return state.objects.find(o=>o.id===id); }
+
+  function drawObject(o, pos){
+    const x = pos ? pos.x : o.x, y = pos ? pos.y : o.y;
+    ctx.save();
+    if(o.type==='ball'){
+      ctx.fillStyle = '#E07B27';
+      ctx.beginPath(); ctx.arc(x,y,PLAYER_R*0.62,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#8a4715'; ctx.lineWidth=1.3;
+      ctx.beginPath(); ctx.arc(x,y,PLAYER_R*0.62,0,Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x-PLAYER_R*0.62,y); ctx.lineTo(x+PLAYER_R*0.62,y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x,y-PLAYER_R*0.62); ctx.lineTo(x,y+PLAYER_R*0.62); ctx.stroke();
+    } else if(o.type==='offense'){
+      ctx.fillStyle = '#1C5FA6';
+      ctx.beginPath(); ctx.arc(x,y,PLAYER_R,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.arc(x,y,PLAYER_R,0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = '700 9px Inter, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline='middle';
+      ctx.fillText(o.label, x, y+0.5);
+    } else {
+      // defense: bold X mark with a small number badge underneath
+      const r = PLAYER_R*0.85;
+      ctx.strokeStyle = '#C6352B';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x-r,y-r); ctx.lineTo(x+r,y+r);
+      ctx.moveTo(x+r,y-r); ctx.lineTo(x-r,y+r);
+      ctx.stroke();
+      ctx.fillStyle = '#C6352B';
+      ctx.font = '800 9px Inter, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline='middle';
+      ctx.fillText(String(o.num||''), x, y+r+8);
+    }
+    if(o.id===selectedObjectId){
+      ctx.strokeStyle = '#C79A46'; ctx.lineWidth = 2;
+      ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.arc(x,y,PLAYER_R+5,0,Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  function drawArrowHead(x,y,angle,color){
+    const size = 9;
+    ctx.save();
+    ctx.translate(x,y); ctx.rotate(angle);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.lineTo(-size, size*0.55);
+    ctx.lineTo(-size, -size*0.55);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function pathLength(points){
+    let len=0;
+    for(let i=1;i<points.length;i++){
+      len += Math.hypot(points[i].x-points[i-1].x, points[i].y-points[i-1].y);
+    }
+    return len;
+  }
+
+  // How long a path takes to travel, in ms. Passes are a near-instant flick of the ball;
+  // everything else (running, dribbling, screens) moves at a snappier overall pace than before.
+  function travelDuration(len, type){
+    if(type==='pass') return Math.max(120, Math.min(420, len*2.2));
+    if(type==='shoot') return Math.max(180, Math.min(550, len*2.8));
+    return Math.max(300, Math.min(1700, len*7));
+  }
+
+  function drawPolyline(points, wavy){
+    if(!wavy){
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      for(let i=1;i<points.length;i++) ctx.lineTo(points[i].x, points[i].y);
+      ctx.stroke();
+      return;
+    }
+    // wavy: build perturbed points along each segment
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for(let i=1;i<points.length;i++){
+      const p0=points[i-1], p1=points[i];
+      const segLen = Math.hypot(p1.x-p0.x,p1.y-p0.y);
+      const steps = Math.max(4, Math.round(segLen/14));
+      const nx = -(p1.y-p0.y)/segLen, ny = (p1.x-p0.x)/segLen;
+      for(let s=1;s<=steps;s++){
+        const t=s/steps;
+        const bx = p0.x + (p1.x-p0.x)*t;
+        const by = p0.y + (p1.y-p0.y)*t;
+        const amp = Math.sin(t*Math.PI*steps/1.6)*4;
+        ctx.lineTo(bx+nx*amp, by+ny*amp);
+      }
+    }
+    ctx.stroke();
+  }
+
+  function drawPathObj(p, stepLabel){
+    ctx.save();
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap='round'; ctx.lineJoin='round';
+    if(p.type==='pass'){
+      ctx.setLineDash([7,6]);
+    } else if(p.type==='passOption'){
+      ctx.setLineDash([6,5]);
+      ctx.lineDashOffset = -blinkPhase; // marching-ants flash: this is an optional branch, not a must
+    } else if(p.type==='shoot'){
+      ctx.setLineDash([1,7]);
+    }
+    drawPolyline(p.points, p.type==='dribble');
+    ctx.setLineDash([]);
+
+    const last = p.points[p.points.length-1];
+    const prev = p.points[p.points.length-2] || p.points[0];
+    const angle = Math.atan2(last.y-prev.y, last.x-prev.x);
+
+    if(p.type==='screen'){
+      // perpendicular T bar instead of arrowhead
+      const barLen=11;
+      const nx=-Math.sin(angle), ny=Math.cos(angle);
+      ctx.beginPath();
+      ctx.moveTo(last.x-nx*barLen, last.y-ny*barLen);
+      ctx.lineTo(last.x+nx*barLen, last.y+ny*barLen);
+      ctx.lineWidth=3;
+      ctx.stroke();
+    } else if(p.type==='shoot'){
+      // small hoop ring at the target instead of an arrowhead
+      ctx.beginPath(); ctx.arc(last.x, last.y, 6, 0, Math.PI*2); ctx.stroke();
+      drawArrowHead(last.x,last.y,angle,p.color);
+    } else {
+      drawArrowHead(last.x,last.y,angle,p.color);
+    }
+
+    if(p.type==='passOption'){
+      ctx.fillStyle = p.color;
+      ctx.font = '800 9px Inter, sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('OPT?', last.x, last.y-12);
+    }
+
+    // step badge near start
+    if(stepLabel){
+      const s = p.points[0];
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 8, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = '700 9px JetBrains Mono, monospace';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(stepLabel, s.x, s.y+0.5);
+    }
+    ctx.restore();
+  }
+
+  function render(){
+    drawCourt();
+    // paths first (under objects) - while playing, only screens (and the active step's pass-option) stay visible
+    state.paths.forEach(p=>{
+      if(p.type==='passOption'){
+        const activeStep = animating ? animCurrentStep : state.currentStep;
+        if(p.step!==activeStep) return; // optional branch: only shown on its own step
+        drawPathObj(p, animating ? '' : String(p.step));
+        return;
+      }
+      if(animating && p.type!=='screen') return;
+      drawPathObj(p, animating ? '' : String(p.step));
+    });
+    // objects
+    state.objects.forEach(o=>{
+      const pos = animPositions && animPositions[o.id] ? animPositions[o.id] : null;
+      drawObject(o, pos);
+    });
+    // in-progress path preview
+    if(drawingPath){
+      drawPathObj({...drawingPath, points: drawingPath.points}, '');
+    }
+  }
+
+  /* ============================= STEP SNAPSHOTS ============================= */
+  // Where does each object stand once all steps up to & including `uptoStep` have happened?
+  function cumulativePositions(uptoStep){
+    const pos = {};
+    state.objects.forEach(o=> pos[o.id] = {x:o.x, y:o.y});
+    const ball = state.objects.find(o=>o.type==='ball');
+    const customOffset = {}; // defId -> {dx,dy} relative to their reference point, set by the last manual order
+    if(uptoStep>=1){
+      stepGroups().filter(g=>g.step<=uptoStep).forEach(g=>{
+        const manualDefIds = new Set();
+        g.paths.forEach(p=>{
+          if(p.type==='passOption') return; // optional branch - never actually happens
+          const end = {...p.points[p.points.length-1]};
+          pos[p.ownerId] = end;
+          if(p.type==='dribble' && ball) pos[ball.id] = end; // the ball travels with the dribbler
+          const o = getObj(p.ownerId);
+          if(o && o.type==='defense'){
+            manualDefIds.add(p.ownerId);
+            const ref = state.defenseMode==='zone' ? (ball?pos[ball.id]:null) : (pairedOffenseFor(o) && pos[pairedOffenseFor(o).id]);
+            customOffset[p.ownerId] = ref ? { dx: end.x-ref.x, dy: end.y-ref.y } : null;
+          }
+        });
+        // defense auto-follows: man-to-man stays between their assigned player and the basket;
+        // zone stays anchored to their area but slides toward the ball; brainless does nothing at all -
+        // a defender just stays exactly where they last were unless this step manually moves them.
+        // A defender that's been given a manual order keeps that same relative position going forward
+        // (doesn't snap back to the formula) until a newer manual order replaces it.
+        if(state.defenseMode==='brainless'){
+          // no-op: pos[def.id] simply carries forward untouched for anyone not manually placed this step
+        } else if(state.defenseMode==='zone'){
+          const ballPos = ball?pos[ball.id]:null;
+          const anchorRef = ballPos || averageOffensePos(pos);
+          const anchors = zoneAnchorPositions(anchorRef);
+          state.objects.filter(o=>o.type==='defense').forEach(def=>{
+            if(manualDefIds.has(def.id)) return;
+            if(customOffset[def.id] && ballPos){
+              pos[def.id] = { x: ballPos.x+customOffset[def.id].dx, y: ballPos.y+customOffset[def.id].dy };
+              return;
+            }
+            const anchor = anchors[(def.num||1)-1] || {x:def.x,y:def.y};
+            pos[def.id] = zoneDefenderSpot(anchor, ballPos);
+          });
+        } else {
+          state.objects.filter(o=>o.type==='defense').forEach(def=>{
+            if(manualDefIds.has(def.id)) return;
+            const off = pairedOffenseFor(def);
+            if(!off || !pos[off.id]) return;
+            if(customOffset[def.id]){
+              pos[def.id] = { x: pos[off.id].x+customOffset[def.id].dx, y: pos[off.id].y+customOffset[def.id].dy };
+              return;
+            }
+            pos[def.id] = defenderSpotFor(pos[off.id]);
+          });
+        }
+      });
+    }
+    return pos;
+  }
+  function effectivePos(o){
+    return (animPositions && animPositions[o.id]) ? animPositions[o.id] : {x:o.x, y:o.y};
+  }
+  function ballObj(){ return state.objects.find(o=>o.type==='ball'); }
+  // Refresh the board to show players organized as of the end of the *previous* step
+  // (i.e. where they stand right before doing state.currentStep).
+  function refreshSnapshot(){
+    if(animating) return;
+    animPositions = cumulativePositions(state.currentStep-1);
+    render();
+  }
+  function latestPathFor(ownerId, uptoStep){
+    const relevant = state.paths.filter(p=>p.ownerId===ownerId && p.step<=uptoStep);
+    if(!relevant.length) return null;
+    let latest=relevant[0];
+    relevant.forEach(p=>{ if(p.step>latest.step) latest=p; });
+    return latest;
+  }
+
+  /* ============================= HIT TESTING ============================= */
+  function nearestObject(pos, typeFilter, maxDist){
+    let best=null, bestD=Infinity;
+    state.objects.forEach(o=>{
+      if(typeFilter && !typeFilter.includes(o.type)) return;
+      const ep = effectivePos(o);
+      const d = Math.hypot(ep.x-pos.x, ep.y-pos.y);
+      if(d<bestD){ bestD=d; best=o; }
+    });
+    if(maxDist!=null && bestD>maxDist) return null;
+    return best;
+  }
+
+  /* ============================= TOOL LOGIC ============================= */
+  const OFFENSE_POSITIONS = ['PG','SG','SF','PF','C'];
+  const MAX_PER_SIDE = 5;
+
+  function setTool(tool){
+    cancelDrawing();
+    selectedTool = tool;
+    selectedObjectId = null;
+    document.querySelectorAll('#placeTools .pen[data-tool]').forEach(b=>{
+      b.classList.toggle('active', b.dataset.tool===tool);
+    });
+    document.querySelectorAll('#pathTools .tbtn[data-action]').forEach(b=> b.classList.remove('active'));
+    updateHint();
+    render();
+  }
+
+  // Actions (move/pass/dribble/screen) act on the currently SELECTED player/ball.
+  function startAction(actionType){
+    let owner;
+    if(actionType==='move'){
+      owner = selectedObjectId ? getObj(selectedObjectId) : null;
+      if(!owner || owner.type==='ball'){ toast('Select a player first, then choose an action'); return; }
+    } else if(actionType==='screen' || actionType==='dribble'){
+      owner = selectedObjectId ? getObj(selectedObjectId) : null;
+      if(!owner || owner.type!=='offense'){ toast('Screen and Dribble are offense-only — select an offense player'); return; }
+    } else { // pass, shoot, passOption
+      owner = state.objects.find(o=>o.type==='ball');
+      if(!owner){ toast('Place the ball on the court first'); return; }
+    }
+    selectedTool = actionType;
+    drawingPath = { ownerId: owner.id, type: actionType, points:[effectivePos(owner)], color: ACTION_COLOR };
+    document.querySelectorAll('#placeTools .pen[data-tool]').forEach(b=> b.classList.remove('active'));
+    document.querySelectorAll('#pathTools .tbtn[data-action]').forEach(b=>{
+      b.classList.toggle('active', b.dataset.action===actionType);
+    });
+    updateHint();
+    render();
+  }
+
+  function updateHint(){
+    const hb = document.getElementById('hintBar');
+    if(drawingPath){
+      hb.innerHTML = 'Click to add a point, then <b>right-click</b> (or double-click / Enter) to finish. <b>Esc</b> to cancel.';
+      return;
+    }
+    if(selectedTool==='select' && selectedObjectId){
+      const obj = getObj(selectedObjectId);
+      if(obj && obj.type==='defense'){
+        const overrideNote = state.defenseMode==='brainless'
+          ? `they only move when you place them (Brainless mode)`
+          : `overrides their auto-defense for that step only`;
+        hb.innerHTML = `<b>${obj.label}</b> selected — choose <b>Move</b> above to control them for Step ${state.currentStep} (${overrideNote}).`;
+        return;
+      }
+      if(obj){
+        hb.innerHTML = `<b>${obj.label||'Ball'}</b> selected — choose an action above, or drag to reposition.`;
+        return;
+      }
+    }
+    const map = {
+      select: 'Click a player or the ball to select it, drag to move it. <b>Delete</b> to remove.',
+      offense: 'Click on the court to place an offense player (up to 5).',
+      defense: state.defenseMode==='brainless'
+        ? 'Click on the court to place a defense player (up to 5) - Brainless mode: they only move when you place them each step.'
+        : 'Click on the court to place a defense player (up to 5) - defenders auto-position unless you move them yourself.',
+      ball: 'Click on the court to place the ball (only one at a time).'
+    };
+    hb.innerHTML = map[selectedTool] || 'Select any player (offense or defense) and choose an action to control them for this step.';
+  }
+
+  function cancelDrawing(){
+    drawingPath = null;
+    updateHint();
+    render();
+  }
+
+  function nextOffensePosition(){
+    const used = new Set(state.objects.filter(o=>o.type==='offense').map(o=>o.label));
+    return OFFENSE_POSITIONS.find(p=>!used.has(p)) || null;
+  }
+  function nextDefenseNumber(){
+    const used = new Set(state.objects.filter(o=>o.type==='defense').map(o=>o.num));
+    for(let i=1;i<=MAX_PER_SIDE;i++) if(!used.has(i)) return i;
+    return null;
+  }
+
+  /* ---- Auto man-to-man defense: paired by roster order (PG<->X1, SG<->X2, ...) ---- */
+  function basketPositions(){
+    const dims = courtDims();
+    if(state.courtType==='half'){
+      return [{x:dims.w/2, y:5.25*FT}];
+    }
+    const midY = dims.h/2;
+    return [{x:5.25*FT, y:midY}, {x:dims.w-5.25*FT, y:midY}];
+  }
+  function nearestBasket(pt){
+    const baskets = basketPositions();
+    let best=baskets[0], bestD=Infinity;
+    baskets.forEach(b=>{ const d=Math.hypot(b.x-pt.x,b.y-pt.y); if(d<bestD){bestD=d;best=b;} });
+    return best;
+  }
+  function defenderSpotFor(offPos){
+    const basket = nearestBasket(offPos);
+    const dx=basket.x-offPos.x, dy=basket.y-offPos.y;
+    const dist=Math.hypot(dx,dy)||1;
+    const gap=Math.min(58, dist*0.5); // stand off the offensive player, tucked toward the hoop side
+    return { x: offPos.x+(dx/dist)*gap, y: offPos.y+(dy/dist)*gap };
+  }
+  function pairedDefenderId(offenseObj){
+    const idx = OFFENSE_POSITIONS.indexOf(offenseObj.label);
+    if(idx<0) return null;
+    const def = state.objects.find(o=>o.type==='defense' && o.num===idx+1);
+    return def ? def.id : null;
+  }
+  function pairedOffenseFor(defenseObj){
+    if(!defenseObj.num) return null;
+    const label = OFFENSE_POSITIONS[defenseObj.num-1];
+    return state.objects.find(o=>o.type==='offense' && o.label===label) || null;
+  }
+
+  /* ---- Zone defense: fixed 2-3 zone anchors, defenders slide toward the ball but stay in their area ---- */
+  // Fractions are relative to the basket being defended: lat = sideways (-1..1), dep = distance from
+  // baseline toward the free-throw line (0..1). Slots 1&2 = top guards, 3/4/5 = baseline three.
+  const ZONE_FRACTIONS = [
+    {lat:-0.35, dep:0.62},
+    {lat: 0.35, dep:0.62},
+    {lat:-0.55, dep:0.18},
+    {lat: 0.0,  dep:0.10},
+    {lat: 0.55, dep:0.18},
+  ];
+  function averageOffensePos(pos){
+    const offs = state.objects.filter(o=>o.type==='offense');
+    if(!offs.length) return null;
+    let sx=0, sy=0, n=0;
+    offs.forEach(o=>{ const p=pos[o.id]; if(p){ sx+=p.x; sy+=p.y; n++; } });
+    return n ? {x:sx/n, y:sy/n} : null;
+  }
+
+  function zoneAnchorPositions(refPoint){
+    const dims = courtDims();
+    const keyDepth = 19*FT, keyHalfWidth = 16*FT;
+    if(state.courtType==='half'){
+      const cx=dims.w/2, hoopY=5.25*FT;
+      return ZONE_FRACTIONS.map(f=>({ x: cx+f.lat*keyHalfWidth, y: hoopY+f.dep*keyDepth }));
+    }
+    // full court: orient to whichever basket is actually being defended (nearest the reference
+    // point - the ball if we have one, otherwise wherever play is happening), not a fixed page side.
+    const midY=dims.h/2;
+    const ref = refPoint || {x:dims.w/2, y:midY};
+    const useLeft = ref.x <= dims.w/2;
+    const hoopX = useLeft ? 5.25*FT : dims.w-5.25*FT;
+    const depDir = useLeft ? 1 : -1; // which way is "into the court" from that basket
+    return ZONE_FRACTIONS.map(f=>({ x: hoopX+f.dep*keyDepth*depDir, y: midY+f.lat*keyHalfWidth }));
+  }
+  function zoneDefenderSpot(anchor, ballPos){
+    if(!ballPos) return anchor;
+    const dx=ballPos.x-anchor.x, dy=ballPos.y-anchor.y;
+    const dist=Math.hypot(dx,dy);
+    if(dist<1) return anchor;
+    const maxShift=65, shiftFactor=0.42; // slide toward the ball, but stay anchored to the zone
+    const shift=Math.min(maxShift, dist*shiftFactor);
+    return { x: anchor.x+(dx/dist)*shift, y: anchor.y+(dy/dist)*shift };
+  }
+
+  /* ---- Screens as physical obstacles: a defender running through a screen gets stuck, then goes around ---- */
+  function screenBlocksPath(start, target, screenerPos, threshold){
+    const dx=target.x-start.x, dy=target.y-start.y;
+    const len=Math.hypot(dx,dy);
+    if(len<1) return null;
+    const ux=dx/len, uy=dy/len;
+    const proj=(screenerPos.x-start.x)*ux+(screenerPos.y-start.y)*uy;
+    if(proj<0 || proj>len) return null; // screener isn't between start and target
+    const nearest={x:start.x+ux*proj, y:start.y+uy*proj};
+    const d=Math.hypot(screenerPos.x-nearest.x, screenerPos.y-nearest.y);
+    if(d>=threshold) return null;
+    const backoff=14; // stop just short of the screener, not on top of them
+    const contact={x:nearest.x-ux*backoff, y:nearest.y-uy*backoff};
+    const px=-uy, py=ux;
+    const sign=((target.x-screenerPos.x)*px+(target.y-screenerPos.y)*py)>=0 ? 1 : -1;
+    const bypass={x:screenerPos.x+px*sign*26, y:screenerPos.y+py*sign*26};
+    return { contact, bypass };
+  }
+
+  function addObject(type, pos){
+    if(type==='ball'){
+      let ball = state.objects.find(o=>o.type==='ball');
+      pushHistory();
+      if(ball){ ball.x=pos.x; ball.y=pos.y; }
+      else state.objects.push({id:uid(), type:'ball', label:'', x:pos.x, y:pos.y});
+      return;
+    }
+    const count = state.objects.filter(o=>o.type===type).length;
+    if(count>=MAX_PER_SIDE){ toast((type==='offense'?'Offense':'Defense')+' is full (5/5)'); return; }
+    pushHistory();
+    if(type==='offense'){
+      const label = nextOffensePosition();
+      state.objects.push({id:uid(), type, label, x:pos.x, y:pos.y});
+    } else {
+      const num = nextDefenseNumber();
+      state.objects.push({id:uid(), type, label:'X'+num, num, x:pos.x, y:pos.y});
+    }
+  }
+
+  function uid(){ return Math.random().toString(36).slice(2,10); }
+
+  function deleteObject(id){
+    pushHistory();
+    state.objects = state.objects.filter(o=>o.id!==id);
+    state.paths = state.paths.filter(p=>p.ownerId!==id);
+    selectedObjectId=null;
+  }
+  function deletePath(id){
+    pushHistory();
+    state.paths = state.paths.filter(p=>p.id!==id);
+  }
+
+  /* ============================= POINTER EVENTS ============================= */
+  let isDown = false;
+
+  canvas.addEventListener('mousedown', onDown);
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); onDown(e); }, {passive:false});
+  canvas.addEventListener('mousemove', onMove);
+  canvas.addEventListener('touchmove', e=>{ e.preventDefault(); onMove(e); }, {passive:false});
+  window.addEventListener('mouseup', onUp);
+  window.addEventListener('touchend', onUp);
+  canvas.addEventListener('dblclick', finishPath);
+  canvas.addEventListener('contextmenu', e=>{
+    e.preventDefault();
+    if(drawingPath) finishPath();
+  });
+
+  function onDown(e){
+    if(animating) return;
+    if(readOnlyMode) return;
+    if(e.button===2) return; // right-click is handled by the contextmenu listener (finish path)
+    const pos = getPointerPos(e);
+    isDown = true;
+
+    if(drawingPath){
+      drawingPath.points.push(pos);
+      render();
+      return;
+    }
+
+    if(selectedTool==='select'){
+      const obj = nearestObject(pos, null, PLAYER_R+6);
+      selectedObjectId = obj ? obj.id : null;
+      dragObjId = obj ? obj.id : null;
+      dragTargetPath = null;
+      dragCreatedPath = false;
+      if(obj){
+        if(obj.type==='defense'){
+          // defense auto-follows fresh each step, so an override only makes sense for this exact step
+          dragTargetPath = state.paths.find(p=>p.ownerId===obj.id && p.step===state.currentStep-1) || null;
+          if(!dragTargetPath && state.currentStep>1){
+            const startP = effectivePos(obj);
+            dragTargetPath = { id:uid(), ownerId:obj.id, type:'move',
+              points:[{...startP}, {...startP}], step: state.currentStep-1, color:ACTION_COLOR };
+            state.paths.push(dragTargetPath);
+            dragCreatedPath = true;
+          }
+          // at step 1 (home) with no override yet, dragTargetPath stays null - falls through to editing home below
+        } else {
+          dragTargetPath = latestPathFor(obj.id, state.currentStep-1);
+        }
+      }
+      render();
+      updateHint();
+      return;
+    }
+
+    if(['offense','defense','ball'].includes(selectedTool)){
+      addObject(selectedTool, pos);
+      render();
+      return;
+    }
+  }
+
+  function onMove(e){
+    const pos = getPointerPos(e);
+    if(selectedTool==='select' && dragObjId && isDown){
+      const o = getObj(dragObjId);
+      if(o){
+        if(dragTargetPath){
+          dragTargetPath.points[dragTargetPath.points.length-1] = {x:pos.x, y:pos.y};
+        } else {
+          o.x=pos.x; o.y=pos.y;
+        }
+        refreshSnapshot();
+      }
+      return;
+    }
+    if(drawingPath){
+      // live preview: temporarily show a trailing point
+      const preview = { ...drawingPath, points: [...drawingPath.points, pos] };
+      drawCourt();
+      state.paths.forEach(p=>drawPathObj(p, String(p.step)));
+      state.objects.forEach(o=>drawObject(o, effectivePos(o)));
+      drawPathObj(preview, '');
+    }
+  }
+
+  function onUp(e){
+    if(selectedTool==='select' && dragObjId){
+      if(dragCreatedPath && dragTargetPath){
+        const s = dragTargetPath.points[0], en = dragTargetPath.points[dragTargetPath.points.length-1];
+        if(Math.hypot(en.x-s.x, en.y-s.y) < 2){
+          state.paths = state.paths.filter(p=>p!==dragTargetPath);
+          refreshSnapshot();
+        }
+        renderSteps();
+      }
+      pushHistory();
+    }
+    isDown=false;
+    dragObjId=null;
+    dragTargetPath=null;
+    dragCreatedPath=false;
+  }
+
+  function finishPath(){
+    if(!drawingPath) return;
+    if(drawingPath.points.length<2){ drawingPath=null; render(); updateHint(); return; }
+    pushHistory();
+    const step = state.currentStep;
+    state.paths.push({ id:uid(), ownerId:drawingPath.ownerId, type:drawingPath.type,
+      points:drawingPath.points, step, color:drawingPath.color });
+
+    drawingPath = null;
+    selectedTool = 'select';
+    document.querySelectorAll('#pathTools .tbtn[data-action]').forEach(b=> b.classList.remove('active'));
+    document.querySelectorAll('#placeTools .pen[data-tool]').forEach(b=>{
+      b.classList.toggle('active', b.dataset.tool==='select');
+    });
+    updateHint();
+    refreshSnapshot(); renderSteps();
+  }
+
+  window.addEventListener('keydown', e=>{
+    if(e.target.tagName==='INPUT') return;
+    if(readOnlyMode){
+      if(e.key===' '){ e.preventDefault(); togglePlay(); }
+      return;
+    }
+    if(e.key==='Escape'){ if(drawingPath){ setTool('select'); } }
+    if(e.key==='Enter'){ finishPath(); }
+    if(e.key==='Delete' || e.key==='Backspace'){
+      if(selectedObjectId){ deleteObject(selectedObjectId); refreshSnapshot(); renderSteps(); }
+    }
+    if(e.key===' '){ e.preventDefault(); togglePlay(); }
+    if((e.metaKey||e.ctrlKey) && e.key==='z'){ e.preventDefault(); undo(); }
+    const placeKeys = {v:'select','1':'offense','2':'defense',b:'ball'};
+    const actionKeys = {m:'move',p:'pass',d:'dribble',s:'screen',h:'shoot',o:'passOption'};
+    const key = e.key.toLowerCase();
+    if(key==='c'){ toggleCourt(); }
+    else if(placeKeys[key]){ setTool(placeKeys[key]); }
+    else if(actionKeys[key]){ startAction(actionKeys[key]); }
+  });
+
+  /* ============================= UI: tool buttons ============================= */
+  document.querySelectorAll('#placeTools .pen[data-tool]').forEach(btn=>{
+    btn.addEventListener('click', ()=> setTool(btn.dataset.tool));
+  });
+  document.querySelectorAll('#pathTools .tbtn[data-action]').forEach(btn=>{
+    btn.addEventListener('click', ()=> startAction(btn.dataset.action));
+  });
+
+  function setCourtType(type){
+    state.courtType = type;
+    document.querySelectorAll('#courtTools .tbtn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.court===type);
+    });
+    fitCanvas();
+  }
+  document.querySelectorAll('#courtTools .tbtn').forEach(b=>{
+    b.addEventListener('click', ()=> setCourtType(b.dataset.court));
+  });
+  function toggleCourt(){ setCourtType(state.courtType==='half' ? 'full' : 'half'); }
+
+  function setDefenseMode(mode){
+    state.defenseMode = mode;
+    document.querySelectorAll('#defenseModeTools .tbtn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.defense===mode);
+    });
+    refreshSnapshot();
+  }
+  document.querySelectorAll('#defenseModeTools .tbtn').forEach(b=>{
+    b.addEventListener('click', ()=> setDefenseMode(b.dataset.defense));
+  });
+
+  let clearArmed = false, clearArmTimer = null;
+  const clearBtnEl = document.getElementById('clearBtn');
+  clearBtnEl.addEventListener('click', ()=>{
+    if(!clearArmed){
+      clearArmed = true;
+      clearBtnEl.textContent = 'Click again to clear';
+      clearBtnEl.classList.add('danger-armed');
+      clearArmTimer = setTimeout(()=>{
+        clearArmed = false;
+        clearBtnEl.textContent = 'Clear All';
+        clearBtnEl.classList.remove('danger-armed');
+      }, 3000);
+      return;
+    }
+    clearTimeout(clearArmTimer);
+    clearArmed = false;
+    clearBtnEl.textContent = 'Clear All';
+    clearBtnEl.classList.remove('danger-armed');
+
+    pushHistory();
+    state.objects=[]; state.paths=[]; state.currentStep=1;
+    selectedObjectId=null;
+    setTool('select');
+    refreshSnapshot(); renderSteps();
+    toast('Board cleared');
+  });
+  document.getElementById('undoBtn').addEventListener('click', undo);
+
+  /* ============================= STEPS PANEL ============================= */
+  function renderSteps(){
+    const list = document.getElementById('stepsList');
+    const maxStep = state.paths.reduce((m,p)=>Math.max(m,p.step),0);
+    if(maxStep===0){
+      list.innerHTML = '<div class="empty-note">No steps yet. Draw an arrow to create Step 1.</div>';
+    } else {
+      list.innerHTML='';
+      for(let s=1; s<=maxStep; s++){
+        const paths = state.paths.filter(p=>p.step===s);
+        if(paths.length===0 && s!==state.currentStep) continue;
+        const card = document.createElement('div');
+        card.className='step-card'+(s===state.currentStep?' current':'');
+        card.innerHTML = `<div class="step-card-title">STEP ${s}</div><div class="chip-row"></div>`;
+        const row = card.querySelector('.chip-row');
+        if(paths.length===0){
+          row.innerHTML = '<span class="chip" style="opacity:.5">empty</span>';
+        }
+        paths.forEach(p=>{
+          const owner = getObj(p.ownerId);
+          const chip = document.createElement('span');
+          const isDefense = owner && owner.type==='defense';
+          chip.className='chip'+(isDefense?' chip-defense':(owner&&owner.type==='offense'?' chip-offense':''));
+          const label = owner ? (owner.label||'●') : '?';
+          chip.innerHTML = `${label} ${p.type}${isDefense?' <span class="chip-tag">override</span>':''} <button title="delete">✕</button>`;
+          chip.querySelector('button').addEventListener('click', ev=>{
+            ev.stopPropagation(); deletePath(p.id); refreshSnapshot(); renderSteps();
+          });
+          row.appendChild(chip);
+        });
+        card.addEventListener('click', ()=>{ state.currentStep=s; refreshSnapshot(); renderSteps(); });
+        list.appendChild(card);
+      }
+    }
+    document.getElementById('stepReadout').textContent = `Step ${Math.min(state.currentStep,Math.max(maxStep,1))} / ${maxStep}`;
+  }
+  document.getElementById('newStepBtn').addEventListener('click', ()=>{
+    const maxStep = state.paths.reduce((m,p)=>Math.max(m,p.step),0);
+    state.currentStep = maxStep+1;
+    refreshSnapshot();
+    renderSteps();
+    toast('New step: '+state.currentStep);
+  });
+
+  document.getElementById('defenseMoveBtn').addEventListener('click', ()=>{
+    const picker = document.getElementById('defenderPicker');
+    const defenders = state.objects.filter(o=>o.type==='defense');
+    if(!defenders.length){ toast('Place a defender on the court first'); return; }
+    if(picker.style.display!=='none'){ picker.style.display='none'; return; }
+    picker.innerHTML = '<div class="hint">Take control of which defender in Step '+state.currentStep+'?</div>';
+    defenders.forEach(def=>{
+      const btn = document.createElement('button');
+      btn.className = 'defender-chip';
+      btn.textContent = def.label;
+      btn.addEventListener('click', ()=>{
+        picker.style.display = 'none';
+        cancelDrawing();
+        selectedTool = 'select';
+        selectedObjectId = def.id;
+        document.querySelectorAll('#placeTools .pen[data-tool]').forEach(b=>{
+          b.classList.toggle('active', b.dataset.tool==='select');
+        });
+        document.querySelectorAll('#pathTools .tbtn[data-action]').forEach(b=> b.classList.remove('active'));
+        render();
+        updateHint();
+        toast(def.label+' selected — choose Move above to control them this step');
+      });
+      picker.appendChild(btn);
+    });
+    picker.style.display = 'flex';
+  });
+
+  /* ============================= ANIMATION ============================= */
+  function interpAlong(points, t){
+    const segLens = [];
+    let total=0;
+    for(let i=1;i<points.length;i++){
+      const l = Math.hypot(points[i].x-points[i-1].x, points[i].y-points[i-1].y);
+      segLens.push(l); total+=l;
+    }
+    if(total===0) return points[0];
+    let target = t*total;
+    for(let i=0;i<segLens.length;i++){
+      if(target<=segLens[i] || i===segLens.length-1){
+        const localT = segLens[i]===0?0:Math.min(1,target/segLens[i]);
+        const p0=points[i], p1=points[i+1];
+        return { x:p0.x+(p1.x-p0.x)*localT, y:p0.y+(p1.y-p0.y)*localT };
+      }
+      target -= segLens[i];
+    }
+    return points[points.length-1];
+  }
+
+  function stepGroups(){
+    const maxStep = state.paths.reduce((m,p)=>Math.max(m,p.step),0);
+    const groups=[];
+    for(let s=1;s<=maxStep;s++){
+      const paths = state.paths.filter(p=>p.step===s);
+      if(paths.length) groups.push({step:s, paths});
+    }
+    return groups;
+  }
+
+  // Builds the actual set of paths to animate for Play: manual arrows (minus pass-options, which
+  // Builds the actual set of paths to animate for Play: manual arrows (minus pass-options, which
+  // never execute) plus synthesized defense-follow paths. Screens are treated as physical obstacles:
+  // whichever defender's route actually runs into a screener gets stuck there, then goes around them,
+  // rather than a fixed player always being the one who freezes.
+  function buildAnimGroups(){
+    const manualGroups = stepGroups();
+    let prevPos = {};
+    state.objects.forEach(o=> prevPos[o.id] = {x:o.x, y:o.y});
+    const ball = ballObj();
+    const customOffset = {}; // defId -> {dx,dy} relative to their reference point, set by the last manual order
+    const result = [];
+    manualGroups.forEach(g=>{
+      const manualPaths = g.paths.filter(p=>p.type!=='passOption');
+      const manualDefIds = new Set(manualPaths.filter(p=>{
+        const o=getObj(p.ownerId); return o && o.type==='defense';
+      }).map(p=>p.ownerId));
+
+      const newPos = {...prevPos};
+      manualPaths.forEach(p=>{
+        const end = {...p.points[p.points.length-1]};
+        newPos[p.ownerId] = end;
+        if(p.type==='dribble' && ball) newPos[ball.id] = end;
+      });
+
+      // remember manual orders as an offset from their reference point, to keep applying going forward
+      manualPaths.forEach(p=>{
+        const o = getObj(p.ownerId);
+        if(!o || o.type!=='defense') return;
+        const end = newPos[p.ownerId];
+        const ref = state.defenseMode==='zone'
+          ? (ball ? newPos[ball.id] : null)
+          : (pairedOffenseFor(o) ? newPos[pairedOffenseFor(o).id] : null);
+        customOffset[p.ownerId] = ref ? { dx: end.x-ref.x, dy: end.y-ref.y } : null;
+      });
+
+      // where each screener plants their pick this step (their arrow's endpoint)
+      const screenSpots = manualPaths.filter(p=>p.type==='screen')
+        .map(p=>({ ownerId:p.ownerId, pos:{...p.points[p.points.length-1]} }));
+
+      const synthPaths = [];
+      if(state.defenseMode!=='brainless'){
+        state.objects.filter(o=>o.type==='defense').forEach(def=>{
+          if(manualDefIds.has(def.id)) return;
+          const start = prevPos[def.id] || {x:def.x,y:def.y};
+          let target;
+          if(state.defenseMode==='zone'){
+            const ballPos = ball ? (newPos[ball.id] || prevPos[ball.id]) : null;
+            if(customOffset[def.id] && ballPos){
+              target = { x: ballPos.x+customOffset[def.id].dx, y: ballPos.y+customOffset[def.id].dy };
+            } else {
+              const anchorRef = ballPos || averageOffensePos(newPos) || start;
+              const anchors = zoneAnchorPositions(anchorRef);
+              const anchor = anchors[(def.num||1)-1] || start;
+              target = zoneDefenderSpot(anchor, ballPos);
+            }
+          } else {
+            const off = pairedOffenseFor(def);
+            if(!off) return;
+            const offNewPos = newPos[off.id] || prevPos[off.id];
+            target = customOffset[def.id]
+              ? { x: offNewPos.x+customOffset[def.id].dx, y: offNewPos.y+customOffset[def.id].dy }
+              : defenderSpotFor(offNewPos);
+          }
+          newPos[def.id] = target;
+
+          // does this defender's route run into a screen set by someone other than their own guy?
+          const off = pairedOffenseFor(def);
+          let hit = null;
+          for(const s of screenSpots){
+            if(off && s.ownerId===off.id) continue; // a player doesn't block their own defender
+            const collision = screenBlocksPath(start, target, s.pos, 30);
+            if(collision){ hit = collision; break; }
+          }
+
+          if(hit){
+            // run up to the screen, get stuck, then fight around it to reach the target
+            synthPaths.push({ id:'autoA_'+def.id+'_'+g.step, ownerId:def.id, type:'move',
+              points:[start, hit.contact], color:ACTION_COLOR, delayMs:0 });
+            const travelA = travelDuration(pathLength([start,hit.contact]), 'move');
+            synthPaths.push({ id:'autoB_'+def.id+'_'+g.step, ownerId:def.id, type:'move',
+              points:[hit.contact, hit.bypass, target], color:ACTION_COLOR, delayMs: travelA+500 });
+          } else {
+            synthPaths.push({ id:'auto_'+def.id+'_'+g.step, ownerId:def.id, type:'move',
+              points:[start, target], color:ACTION_COLOR, delayMs:0 });
+          }
+        });
+      }
+
+      result.push({ step:g.step, paths:[...manualPaths, ...synthPaths] });
+      prevPos = newPos;
+    });
+    return result;
+  }
+
+  function resetAnim(){
+    animating=false; animPaused=false;
+    if(animFrame) cancelAnimationFrame(animFrame);
+    animStepIndex=0;
+    animCurrentStep=null;
+    state.currentStep=1;
+    document.getElementById('playBtn').textContent='▶';
+    document.getElementById('progressFill').style.width='0%';
+    refreshSnapshot();
+    renderSteps();
+  }
+  document.getElementById('resetBtn').addEventListener('click', resetAnim);
+
+  function togglePlay(){
+    if(animating && !animPaused){ animPaused=true; document.getElementById('playBtn').textContent='▶'; return; }
+    if(animPaused){ animPaused=false; document.getElementById('playBtn').textContent='⏸'; animLoop(performance.now()); return; }
+    startPlay();
+  }
+  document.getElementById('playBtn').addEventListener('click', togglePlay);
+
+  function startPlay(){
+    const groups = buildAnimGroups();
+    if(!groups.length){ toast('Draw some steps first'); return; }
+    animating=true; animPaused=false;
+    animStepIndex=0;
+    animPositions = {};
+    state.objects.forEach(o=> animPositions[o.id]={x:o.x,y:o.y});
+    document.getElementById('playBtn').textContent='⏸';
+    beginStep(groups);
+  }
+
+  let currentGroups=null, currentStepStartPos=null;
+  function beginStep(groups){
+    currentGroups = groups;
+    if(animStepIndex>=groups.length){ finishAnim(); return; }
+    const group = groups[animStepIndex];
+    animCurrentStep = group.step;
+    // snap owners to their path's first point (skip later legs of a delayed chain - the first leg already covers it)
+    currentStepStartPos = {};
+    group.paths.forEach(p=>{
+      if((p.delayMs||0) > 0) return;
+      animPositions[p.ownerId] = { x:p.points[0].x, y:p.points[0].y };
+      currentStepStartPos[p.ownerId] = {x:p.points[0].x,y:p.points[0].y};
+      if(p.type==='dribble'){
+        const ball = ballObj();
+        if(ball) animPositions[ball.id] = { x:p.points[0].x, y:p.points[0].y };
+      }
+    });
+    animStepStartTime = performance.now();
+    document.getElementById('stepReadout').textContent = `Step ${group.step} / ${groups[groups.length-1].step}`;
+    animLoop(performance.now());
+  }
+
+  function animLoop(now){
+    if(!animating || animPaused) return;
+    const group = currentGroups[animStepIndex];
+    const speed = parseFloat(document.getElementById('speedSelect').value)||1;
+    const elapsed = (now - animStepStartTime) * speed;
+
+    let stepDone = true;
+    let maxFrac = 0;
+    group.paths.forEach(p=>{
+      const len = pathLength(p.points);
+      const delay = p.delayMs || 0;
+      const travel = travelDuration(len, p.type);
+      const total = delay + travel;
+      if(elapsed < total) stepDone=false;
+      maxFrac = Math.max(maxFrac, Math.min(1, elapsed/total));
+      if(elapsed < delay) return; // hasn't started yet - whatever already wrote this owner's position stands
+      const localT = Math.min(1, Math.max(0, elapsed-delay)/travel);
+      const pos = interpAlong(p.points, localT);
+      animPositions[p.ownerId] = pos;
+      if(p.type==='dribble'){
+        const ball = ballObj();
+        if(ball) animPositions[ball.id] = pos;
+      }
+    });
+
+    // progress bar across whole sequence
+    const totalSteps = currentGroups.length;
+    const overall = (animStepIndex + maxFrac) / totalSteps;
+    document.getElementById('progressFill').style.width = (overall*100)+'%';
+
+    render();
+
+    if(stepDone){
+      animStepIndex++;
+      if(animStepIndex>=currentGroups.length){ finishAnim(); return; }
+      beginStep(currentGroups);
+      return;
+    }
+    animFrame = requestAnimationFrame(animLoop);
+  }
+
+  function finishAnim(){
+    animating=false;
+    document.getElementById('playBtn').textContent='▶';
+    document.getElementById('progressFill').style.width='100%';
+  }
+
+  function goToStep(delta){
+    const maxStep = state.paths.reduce((m,p)=>Math.max(m,p.step),0);
+    if(maxStep===0){ toast('Draw some steps first'); return; }
+    animating=false; animPaused=false;
+    if(animFrame) cancelAnimationFrame(animFrame);
+    document.getElementById('playBtn').textContent='▶';
+    state.currentStep = Math.max(1, Math.min(state.currentStep+delta, maxStep));
+    refreshSnapshot();
+    renderSteps();
+  }
+  document.getElementById('stepFwdBtn').addEventListener('click', ()=> goToStep(1));
+  document.getElementById('stepBackBtn').addEventListener('click', ()=> goToStep(-1));
+
+  /* ============================= TOAST ============================= */
+  let toastTimer=null;
+  function toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+  }
+
+  /* ============================= PERSISTENCE (Firestore-backed caches) ============================= */
+  // These arrays are kept in sync with Firestore; loadX() calls just return the current cache so the
+  // rest of the app's rendering code can stay synchronous. refreshX() functions do the actual fetch.
+  let drillsCache = [];
+  let foldersCache = [];
+  let membersCache = [];
+
+  async function refreshDrillsCache(){
+    const snap = await getDocs(collection(db,'drills'));
+    drillsCache = snap.docs.map(d=>({id:d.id, ...d.data()}));
+  }
+  async function refreshFoldersCache(){
+    const snap = await getDocs(collection(db,'folders'));
+    foldersCache = snap.docs.map(d=>({id:d.id, ...d.data()}));
+  }
+  async function refreshMembersCache(){
+    const snap = await getDocs(collection(db,'users'));
+    membersCache = snap.docs.map(d=>({id:d.id, ...d.data()}));
+  }
+  async function refreshAllCaches(){
+    await Promise.all([refreshDrillsCache(), refreshFoldersCache(), refreshMembersCache()]);
+  }
+
+  function loadDrillsIndex(){ return drillsCache; }
+  function loadFolders(){ return foldersCache; }
+  function loadMembers(){ return membersCache; }
+
+  function currentDrillId(){ return window.__currentDrillId || null; }
+
+  /* ============================= MEMBERS (Firebase Auth) ============================= */
+  function isValidEmail(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+
+  let currentMember = null; // {id, nickname, email} - id is the Firebase Auth uid
+
+  function updateMemberBadge(){
+    const el = document.getElementById('memberBadgeRow');
+    if(!el) return;
+    el.innerHTML = currentMember
+      ? `Signed in as <b>${escapeHtml(currentMember.nickname)}</b><a id="switchUserLink">Switch user</a>`
+      : '';
+    const link = document.getElementById('switchUserLink');
+    if(link) link.addEventListener('click', switchUser);
+  }
+
+  async function switchUser(){
+    await signOut(auth);
+    currentMember = null;
+    document.getElementById('memberNickname').value = '';
+    document.getElementById('memberEmail').value = '';
+    document.getElementById('memberPassword').value = '';
+    document.getElementById('memberError').style.display = 'none';
+    setAuthMode('signin');
+    showScreen('welcomeScreen');
+    document.getElementById('memberEmail').focus();
+  }
+
+  async function enterAsMember(member){
+    currentMember = member;
+    updateMemberBadge();
+    await refreshAllCaches();
+    showScreen('homeScreen');
+  }
+
+  /* ---- Sign In / Register mode switching ---- */
+  let authMode = 'signin';
+  function setAuthMode(mode){
+    authMode = mode;
+    document.getElementById('memberError').style.display = 'none';
+    document.getElementById('memberInfo').style.display = 'none';
+    document.getElementById('tabSignIn').classList.toggle('active', mode==='signin');
+    document.getElementById('tabRegister').classList.toggle('active', mode==='register');
+    document.getElementById('memberNickname').style.display = mode==='register' ? 'block' : 'none';
+    document.getElementById('forgotPasswordLink').style.display = mode==='signin' ? 'inline' : 'none';
+    if(mode==='signin'){
+      document.getElementById('welcomeTitle').textContent = 'Sign In';
+      document.getElementById('welcomeSub').textContent = 'Welcome back. Enter your email and password.';
+      document.getElementById('memberContinueBtn').textContent = 'Sign In';
+    } else {
+      document.getElementById('welcomeTitle').textContent = 'Register';
+      document.getElementById('welcomeSub').textContent = 'New here? Pick a nickname and create your account.';
+      document.getElementById('memberContinueBtn').textContent = 'Create Account';
+    }
+  }
+  document.getElementById('tabSignIn').addEventListener('click', ()=> setAuthMode('signin'));
+  document.getElementById('tabRegister').addEventListener('click', ()=> setAuthMode('register'));
+
+  document.getElementById('forgotPasswordLink').addEventListener('click', async ()=>{
+    const email = document.getElementById('memberEmail').value.trim();
+    const errEl = document.getElementById('memberError');
+    const infoEl = document.getElementById('memberInfo');
+    errEl.style.display = 'none'; infoEl.style.display = 'none';
+    if(!isValidEmail(email)){
+      errEl.textContent = 'Enter your email address above first, then click "Forgot password?"';
+      errEl.style.display = 'block';
+      return;
+    }
+    try{
+      await sendPasswordResetEmail(auth, email);
+      infoEl.textContent = 'Password reset email sent to '+email+' - check your inbox.';
+      infoEl.style.display = 'block';
+    }catch(err){
+      console.error('Password reset error:', err);
+      errEl.textContent = err.code==='auth/user-not-found' ? 'No account found for that email.' : (err.message || 'Could not send reset email.');
+      errEl.style.display = 'block';
+    }
+  });
+
+  document.getElementById('memberContinueBtn').addEventListener('click', async ()=>{
+    const nickname = document.getElementById('memberNickname').value.trim();
+    const email = document.getElementById('memberEmail').value.trim();
+    const password = document.getElementById('memberPassword').value;
+    const errEl = document.getElementById('memberError');
+    const infoEl = document.getElementById('memberInfo');
+    const loadingEl = document.getElementById('memberLoading');
+    errEl.style.display = 'none'; infoEl.style.display = 'none';
+
+    if(authMode==='register' && !nickname){ errEl.textContent='Pick a nickname first.'; errEl.style.display='block'; return; }
+    if(!isValidEmail(email)){ errEl.textContent='Enter a valid email address.'; errEl.style.display='block'; return; }
+    if(!password || password.length<6){ errEl.textContent='Password needs to be at least 6 characters.'; errEl.style.display='block'; return; }
+
+    errEl.style.display='none';
+    loadingEl.style.display='block';
+    loadingEl.textContent = authMode==='register' ? 'Creating your account...' : 'Signing in...';
+    document.getElementById('memberContinueBtn').disabled = true;
+    try{
+      let cred, finalNickname;
+      if(authMode==='register'){
+        try{
+          cred = await createUserWithEmailAndPassword(auth, email, password);
+        }catch(err){
+          if(err.code==='auth/email-already-in-use'){
+            throw new Error('That email is already registered - switch to Sign In instead.');
+          } else if(err.code==='auth/weak-password'){
+            throw new Error('Password is too weak - use at least 6 characters.');
+          } else if(err.code==='auth/invalid-email'){
+            throw new Error('That email address looks invalid.');
+          }
+          throw err;
+        }
+        finalNickname = nickname;
+      } else {
+        try{
+          cred = await signInWithEmailAndPassword(auth, email, password);
+        }catch(err){
+          if(err.code==='auth/wrong-password' || err.code==='auth/invalid-credential'){
+            throw new Error('Wrong email or password.');
+          } else if(err.code==='auth/user-not-found'){
+            throw new Error("No account with that email - switch to Register to create one.");
+          }
+          throw err;
+        }
+        const existingSnap = await getDoc(doc(db,'users',cred.user.uid));
+        finalNickname = existingSnap.exists() ? existingSnap.data().nickname : (email.split('@')[0]);
+      }
+      const uid = cred.user.uid;
+      await setDoc(doc(db,'users',uid), { nickname: finalNickname, email, lastSeen: Date.now() }, { merge:true });
+      const userSnap = await getDoc(doc(db,'users',uid));
+      const member = { id: uid, ...userSnap.data() };
+      await enterAsMember(member);
+    }catch(err){
+      console.error('Sign-in error:', err);
+      errEl.textContent = err.message || 'Something went wrong. Try again.';
+      errEl.style.display = 'block';
+    }finally{
+      loadingEl.style.display='none';
+      document.getElementById('memberContinueBtn').disabled = false;
+    }
+  });
+  document.getElementById('memberNickname').addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); document.getElementById('memberEmail').focus(); }
+  });
+  document.getElementById('memberEmail').addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); document.getElementById('memberPassword').focus(); }
+  });
+  document.getElementById('memberPassword').addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); document.getElementById('memberContinueBtn').click(); }
+  });
+
+  const googleProvider = new GoogleAuthProvider();
+  document.getElementById('googleSignInBtn').addEventListener('click', async ()=>{
+    const errEl = document.getElementById('memberError');
+    const infoEl = document.getElementById('memberInfo');
+    const loadingEl = document.getElementById('memberLoading');
+    errEl.style.display = 'none'; infoEl.style.display = 'none';
+    loadingEl.style.display = 'block';
+    loadingEl.textContent = 'Connecting...';
+    document.getElementById('googleSignInBtn').disabled = true;
+    try{
+      const cred = await signInWithPopup(auth, googleProvider);
+      const user = cred.user;
+      const nickname = user.displayName || (user.email ? user.email.split('@')[0] : 'Player');
+      await setDoc(doc(db,'users',user.uid), { nickname, email: user.email, lastSeen: Date.now() }, { merge:true });
+      const userSnap = await getDoc(doc(db,'users',user.uid));
+      const member = { id: user.uid, ...userSnap.data() };
+      await enterAsMember(member);
+    }catch(err){
+      console.error('Google sign-in error:', err);
+      if(err.code==='auth/popup-closed-by-user'){
+        // they just closed it - no need to show an error
+      } else if(err.code==='auth/popup-blocked'){
+        errEl.textContent = 'Your browser blocked the sign-in popup. Allow popups for this site and try again.';
+        errEl.style.display = 'block';
+      } else {
+        errEl.textContent = err.message || 'Google sign-in failed. Try again.';
+        errEl.style.display = 'block';
+      }
+    }finally{
+      loadingEl.style.display = 'none';
+      document.getElementById('googleSignInBtn').disabled = false;
+    }
+  });
+
+  /* ============================= SCREENS: HOME / BUILD FOLDERS / LEARN ============================= */
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s=> s.classList.toggle('active', s.id===id));
+  }
+
+  // ---- Home ----
+  document.getElementById('homeBuildCard').addEventListener('click', async ()=>{
+    await Promise.all([refreshFoldersCache(), refreshDrillsCache()]);
+    renderBuildFolderList();
+    showScreen('buildFolderScreen');
+  });
+  document.getElementById('homeLearnCard').addEventListener('click', async ()=>{
+    document.getElementById('learnSearchInput').value = '';
+    await Promise.all([refreshFoldersCache(), refreshDrillsCache()]);
+    renderLearnFolderSearch('');
+    showScreen('learnSearchScreen');
+  });
+
+  // ---- Build: folder picker ----
+  document.getElementById('buildFoldersBack').addEventListener('click', ()=> showScreen('homeScreen'));
+
+  function renderBuildFolderList(){
+    const all = loadFolders();
+    const myId = currentMember ? currentMember.id : null;
+    const folders = all.filter(f=> f.ownerId===myId || (f.sharedWith||[]).includes(myId));
+    const unclaimed = all.filter(f=> !f.ownerId);
+    const el = document.getElementById('buildFolderList');
+    el.innerHTML = '';
+
+    if(!folders.length && !unclaimed.length){
+      el.innerHTML = '<div class="empty-note">No folders yet - create one above, or ask someone to share theirs with you.</div>';
+    }
+
+    folders.slice().sort((a,b)=>b.createdAt-a.createdAt).forEach(f=>{
+      const isOwner = f.ownerId===myId;
+      const drillCount = loadDrillsIndex().filter(d=>d.folderId===f.id).length;
+      const accessNote = isOwner ? '' : ' · shared with you';
+      const row = document.createElement('div');
+      row.className = 'folder-row';
+      row.innerHTML = `<div><div class="fname">${escapeHtml(f.name)}</div><div class="fmeta">${drillCount} drill${drillCount===1?'':'s'}${accessNote}</div></div>`
+        + (isOwner ? `<button class="share">Share</button><button class="del">Delete</button>` : '');
+      row.addEventListener('click', (e)=>{
+        if(e.target.classList.contains('del') || e.target.classList.contains('share')) return;
+        enterBuildFolder(f.id, f.name);
+      });
+      if(isOwner){
+        row.querySelector('.share').addEventListener('click', (e)=>{
+          e.stopPropagation();
+          openSharePanel(f, row);
+        });
+        row.querySelector('.del').addEventListener('click', async (e)=>{
+          e.stopPropagation();
+          const btn = e.currentTarget;
+          if(!btn.dataset.armed){
+            btn.dataset.armed='1'; btn.textContent='Sure?';
+            setTimeout(()=>{ btn.dataset.armed=''; btn.textContent='Delete'; }, 3000);
+            return;
+          }
+          btn.disabled = true;
+          const drillsToDelete = loadDrillsIndex().filter(d=>d.folderId===f.id);
+          const batch = writeBatch(db);
+          drillsToDelete.forEach(d=> batch.delete(doc(db,'drills',d.id)));
+          batch.delete(doc(db,'folders',f.id));
+          await batch.commit();
+          await refreshFoldersCache();
+          await refreshDrillsCache();
+          renderBuildFolderList();
+        });
+      }
+      el.appendChild(row);
+    });
+
+    if(unclaimed.length){
+      const header = document.createElement('div');
+      header.className = 'rail-label';
+      header.style.marginTop = folders.length ? '16px' : '0';
+      header.textContent = 'Unclaimed folders (made before accounts existed)';
+      el.appendChild(header);
+      unclaimed.slice().sort((a,b)=>b.createdAt-a.createdAt).forEach(f=>{
+        const drillCount = loadDrillsIndex().filter(d=>d.folderId===f.id).length;
+        const row = document.createElement('div');
+        row.className = 'folder-row';
+        row.innerHTML = `<div><div class="fname">${escapeHtml(f.name)}</div><div class="fmeta">${drillCount} drill${drillCount===1?'':'s'} · no owner yet</div></div><button class="claim">Connect to my account</button>`;
+        row.querySelector('.claim').addEventListener('click', async (e)=>{
+          e.stopPropagation();
+          if(!currentMember){ toast('Sign in first'); return; }
+          await updateDoc(doc(db,'folders',f.id), {
+            ownerId: currentMember.id,
+            ownerNickname: currentMember.nickname,
+            sharedWith: f.sharedWith || []
+          });
+          await refreshFoldersCache();
+          toast('"'+f.name+'" is now connected to your account');
+          renderBuildFolderList();
+        });
+        el.appendChild(row);
+      });
+    }
+  }
+
+  // Inline share panel: owner searches the members bank and grants/revokes edit access
+  function openSharePanel(folder, anchorRow){
+    const existing = document.getElementById('sharePanel');
+    if(existing){ const wasFor = existing.dataset.folderId; existing.remove(); if(wasFor===folder.id) return; }
+    const panel = document.createElement('div');
+    panel.id = 'sharePanel';
+    panel.className = 'share-panel';
+    panel.dataset.folderId = folder.id;
+    panel.innerHTML = `
+      <div class="hint">Share "${escapeHtml(folder.name)}" with:</div>
+      <input class="share-search" placeholder="Search nickname or email..." />
+      <div class="share-results"></div>
+      <div class="share-current-label">Can currently edit:</div>
+      <div class="share-current"></div>
+    `;
+    anchorRow.insertAdjacentElement('afterend', panel);
+
+    function renderCurrent(){
+      const f = loadFolders().find(x=>x.id===folder.id);
+      const members = loadMembers();
+      const list = panel.querySelector('.share-current');
+      const shared = (f.sharedWith||[]).map(id=>members.find(m=>m.id===id)).filter(Boolean);
+      if(!shared.length){ list.innerHTML = '<div class="empty-note">Just you so far.</div>'; return; }
+      list.innerHTML = '';
+      shared.forEach(m=>{
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.innerHTML = `${escapeHtml(m.nickname)} <button title="revoke">✕</button>`;
+        chip.querySelector('button').addEventListener('click', async ()=>{
+          await updateDoc(doc(db,'folders',folder.id), { sharedWith: arrayRemove(m.id) });
+          await refreshFoldersCache();
+          renderCurrent();
+        });
+        list.appendChild(chip);
+      });
+    }
+    function renderResults(query){
+      const q = query.trim().toLowerCase();
+      const f = loadFolders().find(x=>x.id===folder.id);
+      const results = panel.querySelector('.share-results');
+      if(!results) return;
+      if(!q){ results.innerHTML=''; return; }
+      const matches = loadMembers().filter(m=>
+        m.id!==f.ownerId && !(f.sharedWith||[]).includes(m.id) &&
+        (m.nickname.toLowerCase().includes(q) || m.email.toLowerCase().includes(q))
+      ).slice(0,6);
+      if(!matches.length){ results.innerHTML = '<div class="empty-note">No matching members.</div>'; return; }
+      results.innerHTML = '';
+      matches.forEach(m=>{
+        const row = document.createElement('div');
+        row.className = 'share-match';
+        row.innerHTML = `<span>${escapeHtml(m.nickname)} <span class="fmeta">${escapeHtml(m.email)}</span></span><button>+ Add</button>`;
+        row.querySelector('button').addEventListener('click', async ()=>{
+          await updateDoc(doc(db,'folders',folder.id), { sharedWith: arrayUnion(m.id) });
+          await refreshFoldersCache();
+          panel.querySelector('.share-search').value = '';
+          renderResults('');
+          renderCurrent();
+        });
+        results.appendChild(row);
+      });
+    }
+    panel.querySelector('.share-search').addEventListener('input', e=> renderResults(e.target.value));
+    renderCurrent();
+  }
+
+  document.getElementById('newFolderBtn').addEventListener('click', async ()=>{
+    const input = document.getElementById('newFolderName');
+    const name = input.value.trim();
+    if(!name){ toast('Name your folder first'); return; }
+    const ref = await addDoc(collection(db,'folders'), {
+      name, createdAt:Date.now(),
+      ownerId: currentMember?currentMember.id:null,
+      ownerNickname: currentMember?currentMember.nickname:'',
+      sharedWith: []
+    });
+    await refreshFoldersCache();
+    input.value='';
+    enterBuildFolder(ref.id, name);
+  });
+  document.getElementById('newFolderName').addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); document.getElementById('newFolderBtn').click(); }
+  });
+
+  async function enterBuildFolder(id, name){
+    const f = loadFolders().find(x=>x.id===id);
+    const myId = currentMember ? currentMember.id : null;
+    const hasAccess = f && (f.ownerId===myId || (f.sharedWith||[]).includes(myId));
+    if(!hasAccess){ toast("You don't have edit access to that folder"); return; }
+    await refreshDrillsCache();
+    currentFolderId = id;
+    currentFolderName = name;
+    readOnlyMode = false;
+    document.body.classList.remove('read-only');
+    document.body.classList.add('build-mode');
+    document.getElementById('folderCrumb').textContent = 'Clipboard · '+name;
+    document.getElementById('appSubtitle').textContent = 'Draw the drill. Number the steps. Hit play.';
+    document.getElementById('appBackBtn').textContent = '← Folders';
+    state = freshState();
+    window.__currentDrillId = null;
+    document.getElementById('drillName').value = 'Untitled Drill';
+    document.querySelectorAll('#courtTools .tbtn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.court===state.courtType);
+    });
+    document.querySelectorAll('#defenseModeTools .tbtn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.defense===state.defenseMode);
+    });
+    resetAnim(); fitCanvas(); renderSteps(); renderDrillList();
+    showScreen('buildApp');
+  }
+
+  document.getElementById('appBackBtn').addEventListener('click', ()=>{
+    if(readOnlyMode){ showScreen('learnFolderScreen'); }
+    else { renderBuildFolderList(); showScreen('buildFolderScreen'); }
+  });
+
+  // ---- Learn: search folders ----
+  document.getElementById('learnSearchBack').addEventListener('click', ()=> showScreen('homeScreen'));
+  document.getElementById('learnSearchInput').addEventListener('input', e=> renderLearnFolderSearch(e.target.value));
+
+  function renderLearnFolderSearch(query){
+    const q = query.trim().toLowerCase();
+    const folders = loadFolders().filter(f=> !q || f.name.toLowerCase().includes(q));
+    const el = document.getElementById('learnFolderList');
+    if(!folders.length){ el.innerHTML = '<div class="empty-note">No matching folders.</div>'; return; }
+    el.innerHTML = '';
+    folders.forEach(f=>{
+      const drillCount = loadDrillsIndex().filter(d=>d.folderId===f.id).length;
+      const row = document.createElement('div');
+      row.className = 'folder-row';
+      row.innerHTML = `<div><div class="fname">${escapeHtml(f.name)}</div><div class="fmeta">${drillCount} drill${drillCount===1?'':'s'}${f.ownerNickname?' · by '+escapeHtml(f.ownerNickname):''}</div></div>`;
+      row.addEventListener('click', ()=> enterLearnFolder(f.id, f.name));
+      el.appendChild(row);
+    });
+  }
+
+  // ---- Learn: folder's drill list ----
+  document.getElementById('learnFolderBack').addEventListener('click', ()=> showScreen('learnSearchScreen'));
+  let currentLearnFolderName = '';
+
+  async function enterLearnFolder(id, name){
+    currentLearnFolderName = name;
+    document.getElementById('learnFolderTitle').textContent = name;
+    await refreshDrillsCache();
+    const drills = loadDrillsIndex().filter(d=>d.folderId===id);
+    const el = document.getElementById('learnDrillList');
+    if(!drills.length){
+      el.innerHTML = '<div class="empty-note">No drills in this folder yet.</div>';
+    } else {
+      el.innerHTML='';
+      drills.slice().sort((a,b)=>b.updatedAt-a.updatedAt).forEach(d=>{
+        const row = document.createElement('div');
+        row.className='folder-row';
+        row.innerHTML = `<div class="fname">${escapeHtml(d.name)}</div>`;
+        row.addEventListener('click', ()=> enterLearnView(d));
+        el.appendChild(row);
+      });
+    }
+    showScreen('learnFolderScreen');
+  }
+
+  function enterLearnView(entry){
+    readOnlyMode = true;
+    document.body.classList.add('read-only');
+    document.body.classList.remove('build-mode');
+    state = JSON.parse(JSON.stringify(entry.data));
+    state.defenseMode = state.defenseMode || 'man';
+    window.__currentDrillId = null;
+    selectedObjectId = null;
+    document.getElementById('drillName').value = entry.name;
+    document.getElementById('folderCrumb').textContent = 'Clipboard · '+currentLearnFolderName+' (view only)';
+    document.getElementById('appSubtitle').textContent = 'Viewing only — press Play to watch.';
+    document.getElementById('appBackBtn').textContent = '← '+currentLearnFolderName;
+    document.querySelectorAll('#courtTools .tbtn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.court===state.courtType);
+    });
+    document.querySelectorAll('#defenseModeTools .tbtn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.defense===state.defenseMode);
+    });
+    resetAnim(); fitCanvas(); renderSteps();
+    showScreen('buildApp');
+  }
+
+  function renderDrillList(){
+    const list = loadDrillsIndex().filter(d=>d.folderId===currentFolderId);
+    const el = document.getElementById('drillList');
+    el.innerHTML='';
+    if(!list.length){ el.innerHTML = '<div class="empty-note">No saved drills yet.</div>'; return; }
+    list.sort((a,b)=>b.updatedAt-a.updatedAt).forEach(d=>{
+      const item = document.createElement('div');
+      item.className='drill-item';
+      item.innerHTML = `<span class="drill-item-name">${escapeHtml(d.name)}</span><button class="ren" title="Rename">✎</button><button class="del" title="delete">✕</button>`;
+      item.addEventListener('click', (e)=>{
+        if(e.target.classList.contains('del') || e.target.classList.contains('ren')) return;
+        loadDrill(d.id);
+      });
+      item.querySelector('.ren').addEventListener('click', (e)=>{
+        e.stopPropagation();
+        const nameSpan = item.querySelector('.drill-item-name');
+        const input = document.createElement('input');
+        input.className = 'drill-item-rename-input';
+        input.value = d.name;
+        nameSpan.replaceWith(input);
+        input.focus();
+        input.select();
+        const commit = async ()=>{
+          const newName = input.value.trim() || d.name;
+          if(newName !== d.name){
+            await updateDoc(doc(db,'drills',d.id), { name: newName });
+            await refreshDrillsCache();
+          }
+          if(currentDrillId()===d.id){ document.getElementById('drillName').value = newName; }
+          renderDrillList();
+        };
+        input.addEventListener('blur', commit);
+        input.addEventListener('keydown', ev=>{
+          if(ev.key==='Enter'){ ev.preventDefault(); input.blur(); }
+          if(ev.key==='Escape'){ input.value = d.name; input.blur(); }
+        });
+      });
+      item.querySelector('.del').addEventListener('click', async (e)=>{
+        e.stopPropagation();
+        const delBtn = e.currentTarget;
+        if(!delBtn.dataset.armed){
+          delBtn.dataset.armed = '1';
+          delBtn.textContent = '?';
+          delBtn.title = 'Click again to delete';
+          setTimeout(()=>{ delBtn.dataset.armed=''; delBtn.textContent='✕'; delBtn.title=''; }, 3000);
+          return;
+        }
+        await deleteDoc(doc(db,'drills',d.id));
+        await refreshDrillsCache();
+        renderDrillList();
+      });
+      el.appendChild(item);
+    });
+  }
+
+  function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  async function saveDrill(){
+    const name = document.getElementById('drillName').value.trim() || 'Untitled Drill';
+    let id = currentDrillId();
+    const cleanData = JSON.parse(JSON.stringify(state));
+    if(!id){
+      const ref = await addDoc(collection(db,'drills'), { name, folderId: currentFolderId, updatedAt: Date.now(), data: cleanData });
+      id = ref.id;
+    } else {
+      await updateDoc(doc(db,'drills',id), { name, updatedAt: Date.now(), data: cleanData });
+    }
+    window.__currentDrillId = id;
+    await refreshDrillsCache();
+    renderDrillList();
+    toast('Saved "'+name+'"');
+  }
+  document.getElementById('saveDrillBtn').addEventListener('click', saveDrill);
+
+  function loadDrill(id){
+    const list = loadDrillsIndex();
+    const entry = list.find(d=>d.id===id);
+    if(!entry) return;
+    state = entry.data;
+    state.defenseMode = state.defenseMode || 'man';
+    window.__currentDrillId = id;
+    document.getElementById('drillName').value = entry.name;
+    document.querySelectorAll('#courtTools .tbtn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.court===state.courtType);
+    });
+    document.querySelectorAll('#defenseModeTools .tbtn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.defense===state.defenseMode);
+    });
+    resetAnim();
+    fitCanvas();
+    renderSteps();
+    toast('Loaded "'+entry.name+'"');
+  }
+
+  let newDrillArmed = false, newDrillArmTimer = null;
+  const newDrillBtnEl = document.getElementById('newDrillBtn');
+  newDrillBtnEl.addEventListener('click', ()=>{
+    if(!newDrillArmed){
+      newDrillArmed = true;
+      newDrillBtnEl.textContent = 'Click again to confirm';
+      newDrillArmTimer = setTimeout(()=>{
+        newDrillArmed = false;
+        newDrillBtnEl.textContent = 'New Drill';
+      }, 3000);
+      return;
+    }
+    clearTimeout(newDrillArmTimer);
+    newDrillArmed = false;
+    newDrillBtnEl.textContent = 'New Drill';
+
+    state = freshState();
+    window.__currentDrillId = null;
+    document.getElementById('drillName').value = 'Untitled Drill';
+    document.querySelectorAll('#courtTools .tbtn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.court===state.courtType);
+    });
+    document.querySelectorAll('#defenseModeTools .tbtn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.defense===state.defenseMode);
+    });
+    resetAnim(); fitCanvas(); renderSteps();
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', ()=>{
+    const name = document.getElementById('drillName').value.trim() || 'drill';
+    const blob = new Blob([JSON.stringify({name, data:state}, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name.replace(/[^a-z0-9\-_]+/gi,'_') + '.json';
+    a.click();
+  });
+  document.getElementById('importBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
+  document.getElementById('importFile').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const parsed = JSON.parse(reader.result);
+        state = parsed.data;
+        state.defenseMode = state.defenseMode || 'man';
+        window.__currentDrillId = null;
+        document.getElementById('drillName').value = parsed.name || 'Imported Drill';
+        document.querySelectorAll('#courtTools .tbtn').forEach(b=>{
+          b.classList.toggle('active', b.dataset.court===state.courtType);
+        });
+        document.querySelectorAll('#defenseModeTools .tbtn').forEach(b=>{
+          b.classList.toggle('active', b.dataset.defense===state.defenseMode);
+        });
+        resetAnim(); fitCanvas(); renderSteps();
+        toast('Imported "'+(parsed.name||'drill')+'"');
+      }catch(err){ toast('Could not read that file'); }
+    };
+    reader.readAsText(file);
+    e.target.value='';
+  });
+
+  /* ============================= RENAME ============================= */
+  document.getElementById('renamePencil').addEventListener('click', ()=>{
+    const input = document.getElementById('drillName');
+    input.focus();
+    input.select();
+  });
+  document.getElementById('drillName').addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); e.target.blur(); }
+  });
+  document.getElementById('drillName').addEventListener('blur', async ()=>{
+    const input = document.getElementById('drillName');
+    const name = input.value.trim() || 'Untitled Drill';
+    input.value = name;
+    const id = currentDrillId();
+    if(id){
+      const list = loadDrillsIndex();
+      const entry = list.find(d=>d.id===id);
+      if(entry && entry.name!==name){
+        await updateDoc(doc(db,'drills',id), { name, updatedAt: Date.now() });
+        await refreshDrillsCache();
+        renderDrillList();
+      }
+    }
+  });
+
+  /* ============================= INIT ============================= */
+  window.addEventListener('resize', fitCanvas);
+  setTool('select');
+  document.querySelectorAll('#courtTools .tbtn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.court===state.courtType);
+  });
+  document.querySelectorAll('#defenseModeTools .tbtn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.defense===state.defenseMode);
+  });
+  fitCanvas();
+  renderSteps();
+  renderDrillList();
+  refreshSnapshot();
+
+  showScreen('welcomeScreen');
+  document.getElementById('memberLoading').style.display = 'block';
+  document.getElementById('memberLoading').textContent = 'Checking for a saved sign-in...';
+  onAuthStateChanged(auth, async (user)=>{
+    document.getElementById('memberLoading').style.display = 'none';
+    if(user){
+      try{
+        const userSnap = await getDoc(doc(db,'users',user.uid));
+        if(userSnap.exists()){
+          currentMember = { id: user.uid, ...userSnap.data() };
+          updateMemberBadge();
+          await refreshAllCaches();
+          if(!document.querySelector('.screen.active')?.id || document.getElementById('welcomeScreen').classList.contains('active')){
+            showScreen('homeScreen');
+          }
+          return;
+        }
+      }catch(err){ /* fall through to welcome screen */ }
+    }
+    if(!currentMember){ showScreen('welcomeScreen'); }
+  });
+})();
+</script>
+</body>
+</html>
